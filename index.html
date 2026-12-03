@@ -23,7 +23,7 @@
     .tab-btn { background: transparent; border: none; color: var(--text-muted); padding: 10px 16px; font-size: 14px; font-weight: bold; cursor: pointer; border-radius: 8px; transition: 0.2s; }
     .tab-btn.active { background: linear-gradient(135deg, #d69e2e, #b7791f); color: #000; }
 
-    .container { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
 
     .toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
     .search-input, .select-filter { background: var(--card-bg); border: 1.5px solid var(--border-color); color: #fff; padding: 14px; border-radius: 12px; font-size: 16px; outline: none; }
@@ -68,7 +68,7 @@
     .todo-card.pinned-task { border: 3px solid #ff1a1a; box-shadow: 0 0 16px rgba(255, 26, 26, 0.55); }
     a.auto-link { color: var(--gold-light) !important; text-decoration: underline; font-weight: bold; word-break: break-all; cursor: pointer; }
     a.auto-link:hover { color: #fff !important; }
-    .card-description-block { white-space: pre-line; word-break: normal; overflow-wrap: anywhere; }
+    .card-description-block { white-space: pre-line; word-break: normal; overflow-wrap: break-word; }
     .cl-move-btn { background: transparent; border: 1px solid var(--border-color); color: var(--gold-light); cursor: pointer; border-radius: 4px; padding: 2px 6px; font-size: 12px; }
     .cl-move-btn:hover { background: rgba(214, 158, 46, 0.2); }
     #backToTodoBtn { position: fixed; bottom: 25px; left: 25px; background: linear-gradient(135deg, #d69e2e, #b7791f); color: #000; border: none; padding: 12px 18px; border-radius: 24px; font-size: 14px; font-weight: bold; cursor: pointer; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 900; }
@@ -146,9 +146,10 @@
       <div class="brand-title">GOLDEN TICKET CLOUD</div>
     </div>
     <div class="nav-tabs">
-      <button class="tab-btn active" id="btnTabTodo" onclick="switchTab('todo')">📋 To-Do List</button>
+      <button class="tab-btn active" id="btnTabTodo" onclick="switchTab('todo')">📋 Task</button>
       <button class="tab-btn" id="btnTabFlussi" onclick="switchTab('flussi')">📊 Flussi</button>
       <button class="tab-btn" id="btnTabLinks" onclick="switchTab('links')">🔗 Link Utili</button>
+       <button class="tab-btn" id="btnTabGolden" onclick="switchTab('golden')">⭐ Link Golden</button>
       <button class="tab-btn" id="btnBackup" style="display:none;" onclick="exportBackup()" title="Scarica una copia di tutti i dati">💾 Backup</button>
       <button class="tab-btn" id="btnAuth" onclick="onAuthButton()">🔒 Accedi</button>
     </div>
@@ -159,7 +160,7 @@
     <div id="loginGate" style="display:none;">
       <div class="card" style="max-width: 420px; margin: 40px auto;">
         <div class="client-title-main" style="margin-bottom: 6px;">🔒 Accesso riservato</div>
-        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 18px;">Flussi e To-Do List sono visibili solo al team. I Link Utili restano consultabili da tutti.</p>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 18px;">Flussi e Task sono visibili solo al team. I Link Utili restano consultabili da tutti.</p>
         <form onsubmit="doLogin(event)">
           <div class="form-group">
             <label for="loginEmail">Email</label>
@@ -187,7 +188,7 @@
         </select>
         <select id="filterDept" class="select-filter" aria-label="Filtra per reparto" onchange="renderApp()">
           <option value="ALL">🏢 Tutti i Reparti</option>
-          <option value="Prospect">Prospect</option>
+          <option value="Prospect">Tour Manager</option>
           <option value="Tech Serv">Tech Serv</option>
           <option value="Logistics">Logistics</option>
           <option value="Admin">Admin</option>
@@ -217,7 +218,7 @@
         <input type="text" id="searchTodoInput" class="search-input" aria-label="Cerca task o attività" oninput="renderApp()" placeholder="Cerca task o attività...">
         <select id="filterTodoDept" class="select-filter" aria-label="Filtra task per reparto" onchange="renderApp()">
           <option value="ALL">Tutti i Reparti</option>
-          <option value="Prospect">Prospect</option>
+          <option value="Prospect">Tour Manager</option>
           <option value="Tech Serv">Tech Serv</option>
           <option value="Logistics">Logistics</option>
           <option value="Admin">Admin</option>
@@ -260,6 +261,13 @@
       </div>
       <div id="linksListContainer"></div>
     </div>
+    <div id="sectionGolden" style="display:none;">
+      <div class="toolbar">
+        <input type="text" id="searchGoldenInput" class="search-input" placeholder="Cerca nei Link Golden..." oninput="renderGoldenLinks()">
+        <button class="btn-gold" onclick="addGoldenLink()">+ Aggiungi Link Golden</button>
+      </div>
+      <div id="goldenLinksList"></div>
+    </div>
   </div>
 
   <!-- MODAL: GESTIONE REPARTO -->
@@ -283,6 +291,7 @@
         <button class="btn-sm stepact" id="btnBlock" style="background: var(--danger-red);" onclick="openInterveneFromStepClick()">❌ Blocca / Annulla</button>
         <button class="btn-sm stepact" style="background: #2563eb;" onclick="openQuickChatFromStep()">💬 Scrivi in chat</button>
         <button class="btn-sm stepact" style="background: #7c3aed;" onclick="openDepartmentChatFromStep()">✉️ Chat con reparti</button>
+         <button class="btn-sm stepact" style="background:#475569;" onclick="goToTaskForActiveFlow()">📋 Vai al Task</button>
         <div style="border-top:1px solid var(--border-color); margin-top:8px; padding-top:14px;">
           <label for="deptShortNoteInput" style="display:block; color:var(--gold-light); font-size:13px; font-weight:bold; margin-bottom:6px;">Breve messaggio sotto il pallino (max 55 caratteri)</label>
           <input id="deptShortNoteInput" class="form-control" maxlength="55" placeholder="Es. In attesa di conferma...">
@@ -501,7 +510,7 @@
         <div class="form-group">
           <label for="todoSit">Reparto di Riferimento *</label>
           <select id="todoSit" class="form-control" required>
-            <option value="Prospect">Prospect</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Deal">Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
+            <option value="Prospect">Tour Manager</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Deal">Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
           </select>
         </div>
         <div class="form-group">
@@ -521,7 +530,7 @@
           <div id="todoChecklistEditor"></div>
           <button type="button" class="btn-secondary-outline btn-sm" onclick="addChecklistRow('todoChecklistEditor')">+ Aggiungi punto</button>
         </div>
-        <div style="text-align: right; margin-top: 18px;"><button type="submit" class="btn-gold">Aggiungi a To-Do</button></div>
+        <div style="text-align: right; margin-top: 18px;"><button type="submit" class="btn-gold">Aggiungi a Task</button></div>
       </form>
     </div>
   </div>
@@ -542,7 +551,7 @@
         <div class="form-group">
           <label for="editTodoSit">Reparto di Riferimento *</label>
           <select id="editTodoSit" class="form-control" required>
-            <option value="Prospect">Prospect</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Deal">Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
+            <option value="Prospect">Tour Manager</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Deal">Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
           </select>
         </div>
         <div class="form-group">
@@ -729,7 +738,7 @@
       : null;
 
     const ROUTE_STEPS = [
-      { id: 'Prospect', label: 'Prospect' },
+      { id: 'Prospect', label: 'Tour Manager' },
       { id: 'TechServ', label: 'Tech Serv' },
       { id: 'Logistics', label: 'Logistics' },
       { id: 'Admin', label: 'Admin' },
@@ -746,6 +755,7 @@
     let manualTodos = [];
     let archivedTodos = [];
     let utileLinks = [];
+    let goldenLinks = [];
     let isArchivedSectionOpen = false;
     let selectedStepIdx = null;
 
@@ -854,6 +864,7 @@
       manualTodos = d.manualTodos || [];
       archivedTodos = d.archivedTodos || [];
       legacyLinks = d.utileLinks || [];
+      goldenLinks = d.goldenLinks || [];
 
       pratiche.forEach(p => {
         if (p.owner && !p.ownerExt && !p.ownerInt) p.ownerExt = p.owner;
@@ -965,7 +976,7 @@
       }
       try {
         await client.auth.getSession();
-        const error = await writeRow('main', { pratiche, manualTodos, archivedTodos, utileLinks: legacyLinks });
+        const error = await writeRow('main', { pratiche, manualTodos, archivedTodos, utileLinks: legacyLinks, goldenLinks });
         if (error) throw error;
         showBanner('');
         renderApp();
@@ -1051,14 +1062,18 @@
     }
 
     function updateView() {
+      if (!session && currentTab === 'golden') currentTab = 'links';
       const locked = !session && currentTab !== 'links';
       $('loginGate').style.display = locked ? 'block' : 'none';
       $('sectionFlussi').style.display = (!locked && currentTab === 'flussi') ? 'block' : 'none';
       $('sectionTodo').style.display = (!locked && currentTab === 'todo') ? 'block' : 'none';
       $('sectionLinks').style.display = currentTab === 'links' ? 'block' : 'none';
+      $('sectionGolden').style.display = (session && currentTab === 'golden') ? 'block' : 'none';
       $('btnTabFlussi').className = currentTab === 'flussi' ? 'tab-btn active' : 'tab-btn';
       $('btnTabTodo').className = currentTab === 'todo' ? 'tab-btn active' : 'tab-btn';
       $('btnTabLinks').className = currentTab === 'links' ? 'tab-btn active' : 'tab-btn';
+      $('btnTabGolden').className = currentTab === 'golden' ? 'tab-btn active' : 'tab-btn';
+      $('btnTabGolden').style.display = session ? '' : 'none';
       $('backToTodoBtn').style.display = (todoReturnState && currentTab === 'flussi') ? 'flex' : 'none';
     }
 
@@ -1125,7 +1140,7 @@
     function handleSignedOut() {
       session = null;
       dataLoaded = false;
-      pratiche = []; manualTodos = []; archivedTodos = []; legacyLinks = [];
+      pratiche = []; manualTodos = []; archivedTodos = []; legacyLinks = []; goldenLinks = [];
       selectedStepIdx = null;
       document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
       currentTab = 'links';
@@ -1190,6 +1205,7 @@
       renderTodoList();
       renderArchivedTodoList();
       renderLinksList();
+      renderGoldenLinks();
       updateArchiveCount();
     }
 
@@ -1363,7 +1379,7 @@
           return `
             <div class="step-item${isStepLocked(p, idx) && !stepHasMarker(p, stepKey(s)) ? ' step-locked' : ''}" role="button" tabindex="0" aria-label="Gestisci reparto ${esc(s.label)}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="openStepClickModal('${p.id}', ${idx})">
               <div class="${cls}">${symbol}</div>
-              ${(p.departmentMessages || []).some(m => m.to === stepKey(s) && !m.read) ? `<span class="step-mail-badge" title="Comunicazione non letta: clicca per aprire" onclick="event.stopPropagation();openDepartmentInbox('${p.id}', ${idx})">✉</span>` : ''}
+              ${(p.departmentMessages || []).some(m => m.to === stepKey(s) && !m.read) || (idx === 6 && p.promoBudgetUnread) ? `<span class="step-mail-badge" title="Comunicazione non letta: clicca per aprire" onclick="event.stopPropagation();${idx === 6 && p.promoBudgetUnread ? `openPromoBudgetInbox('${p.id}')` : `openDepartmentInbox('${p.id}', ${idx})`}">✉</span>` : ''}
               <div class="step-label">${esc(s.label)}</div>
               ${(p.deptNotes && p.deptNotes[stepKey(s)]) ? `<div class="step-note">${esc(p.deptNotes[stepKey(s)])}</div>` : ''}
             </div>
@@ -1503,6 +1519,9 @@
             <div style="margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 14px;">
               ${infoHeaderHTML}
               ${bannersHTML}
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:12px 0 16px;">
+                ${[['provenienza','Provenienza'],['capienzaTeatro','Capienza teatro'],['breakEvenSpettatori','Break even spettatori'],['budgetPromo','Budget promo']].map(([key,label]) => `<label style="font-size:12px;color:var(--gold-light);font-weight:bold;">${label}<input class="form-control" style="margin-top:5px;" value="${esc(p[key] || '')}" placeholder="${label}" onchange="updatePraticaField('${p.id}','${key}',this.value)"></label>`).join('')}
+              </div>
               <div class="stepper-box">
                 <div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">
                   Fase Attuale: <strong style="color:var(--status-fuchsia); font-size:15px;">${esc(phaseDisplayLabel)}</strong>
@@ -1768,6 +1787,7 @@
 
         const item = document.createElement('div');
         item.className = 'todo-card';
+        if (!t.isManual && t.praticaId) { item.dataset.praticaId = t.praticaId; item.dataset.taskDept = t.dept || ''; }
         if (t.pinnedTask) item.className += ' pinned-task';
         if (t.isResolved) item.style.opacity = '0.75';
 
@@ -1852,7 +1872,7 @@
               ${t.isManual ? `<div onclick="toggleTodoExpand('${safeId}')" style="cursor: pointer; font-size: 16px; font-weight: bold; color: #fff; margin-bottom: 4px; word-break: break-word;">${linkify(t.title)} <span style="font-size: 12px; color: var(--gold-light); font-weight: normal; background: rgba(214,158,46,0.15); padding: 2px 8px; border-radius: 6px; margin-left: 6px;">${isExp ? '[Clicca per chiudere ▴]' : '[Clicca per aprire ▾]'}</span></div>` : ''}
               ${isExp ? displayContentHTML : collapsedHTML}
             </div>
-            <div style="display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; max-width: 150px; flex-shrink: 0;">
+            <div style="display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; width: 112px; max-width: 112px; flex-shrink: 0; flex-direction: column; align-items: stretch;">
               ${gotoFlussoBtnHTML}
               <button type="button" class="btn-solve-sm" onclick="${chatButtonOnClick}">💬 Chat</button>
               <button type="button" class="btn-secondary-outline btn-sm" style="padding: 6px 10px; font-size: 12px;" title="${t.pinnedTask ? 'Stacca dall\'alto' : 'Fissa in alto'}" onclick="${t.isManual ? `toggleTaskPin('${safeId}')` : `toggleAutoTaskPin('${t.praticaId}')`}">${t.pinnedTask ? '📌 Stacca' : '📌 Fissa'}</button>
@@ -1875,6 +1895,31 @@
       const f = decodeURIComponent(enc);
       openFoldersMap[f] = !(openFoldersMap[f] !== false);
       renderLinksList();
+    }
+
+    function renderGoldenLinks() {
+      const box = $('goldenLinksList');
+      if (!box) return;
+      if (!session) { box.innerHTML = '<div class="card">Accesso riservato.</div>'; return; }
+      const q = (($('searchGoldenInput') || {}).value || '').toLowerCase();
+      const items = (goldenLinks || []).filter(x => [x.title,x.description,x.url].some(v => (v || '').toLowerCase().includes(q)));
+      box.innerHTML = items.length ? items.map((x,i) => `<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;"><div style="min-width:0;flex:1;"><strong style="color:var(--gold-light);">${esc(x.title)}</strong><div style="margin:7px 0;">${esc(x.description || '')}</div><a class="auto-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a></div><button class="btn-danger-outline btn-sm" onclick="deleteGoldenLink(${i})">Elimina</button></div></div>`).join('') : '<div class="card">Nessun Link Golden inserito.</div>';
+    }
+    async function addGoldenLink() {
+      if (!session) return;
+      const title = prompt('Titolo del link Golden:');
+      if (!title) return;
+      let url = prompt('Indirizzo URL:');
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const description = prompt('Descrizione (facoltativa):') || '';
+      goldenLinks.unshift({ id:'golden_' + Date.now(), title:title.trim(), url:url.trim(), description:description.trim() });
+      await saveData();
+    }
+    async function deleteGoldenLink(index) {
+      if (!session || !confirm('Eliminare questo Link Golden?')) return;
+      goldenLinks.splice(index,1);
+      await saveData();
     }
 
     function renderLinksList() {
@@ -2454,6 +2499,19 @@
       }, 100);
     }
 
+    function goToTaskForActiveFlow() {
+      if (!activeItem) return;
+      const id = activeItem.id;
+      closeStepClickModal();
+      switchTab('todo');
+      setTimeout(() => {
+        const cards = [...document.querySelectorAll('#todoList .todo-card')].filter(c => c.dataset.praticaId === id);
+        const dept = selectedStepIdx !== null ? ROUTE_STEPS[selectedStepIdx].label : '';
+        const target = cards.find(c => c.dataset.taskDept === dept) || cards[0];
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+
     function toggleTodoExpand(id) {
       const t = manualTodos.find(x => x.id === id);
       if (t) { t.isExpanded = !t.isExpanded; renderTodoList(); }
@@ -2798,7 +2856,7 @@
       $('quickCommonPanel').style.display = 'none';
       $('quickPrivatePanel').style.display = 'block';
       $('quickChatModal').classList.remove('hidden');
-      renderDepartmentMessages(true);
+      renderDepartmentMessages(false);
     }
 
     function closeQuickChatModal() { $('quickChatModal').classList.add('hidden'); }
@@ -2819,8 +2877,13 @@
       $('quickPrivatePanel').style.display = isPrivate ? 'block' : 'none';
       if (isPrivate) {
         populatePrivateDeptTargets();
-        renderDepartmentMessages(true);
+        renderDepartmentMessages(false);
       }
+    }
+
+    function openPromoBudgetInbox(id) {
+      openDepartmentInbox(id, 6);
+      $('quickChatModalTitle').innerText = 'Chat con reparti · Budget Promo';
     }
 
     function openDepartmentInbox(id, idx) {
@@ -2834,7 +2897,7 @@
       $('quickCommonPanel').style.display = 'none';
       $('quickPrivatePanel').style.display = 'block';
       $('quickChatModal').classList.remove('hidden');
-      renderDepartmentMessages(true);
+      renderDepartmentMessages(false);
     }
 
     function renderDepartmentMessages(markRead = false) {
@@ -2843,7 +2906,6 @@
       const deptKey = stepKey(ROUTE_STEPS[selectedStepIdx]);
       if (!activeItem.departmentMessages) activeItem.departmentMessages = [];
       const unreadIds = new Set(activeItem.departmentMessages.filter(m => m.to === deptKey && !m.read).map(m => m.id));
-      let changedReadState = false;
       const messages = activeItem.departmentMessages.filter(m => m.from === deptKey || m.to === deptKey);
       if (!messages.length) {
         box.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding:16px;">Nessuna comunicazione privata per questo reparto.</div>';
@@ -2856,7 +2918,7 @@
             <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; color:var(--gold-light); font-size:12px; margin-bottom:5px;">
               <strong>${incoming ? 'Da' : 'A'} ${esc(other || m.from || m.to)}</strong><span>${esc(m.date || '')}</span>
             </div><div style="white-space:pre-wrap; overflow-wrap:anywhere;">${esc(m.text)}</div>
-            ${unread ? '<div style="color:var(--gold-light); font-size:11px; margin-top:5px;">● NUOVO · non letto</div>' : ''}
+            ${unread ? `<div style="color:var(--gold-light); font-size:11px; margin-top:5px;">● NUOVO · non letto</div><button type="button" class="btn-solve-sm" style="margin-top:7px;" onclick="markDepartmentMessageRead('${esc(m.id)}')">✓ Letto</button>` : ''}
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;">
               <button type="button" class="btn-secondary-outline btn-sm" onclick="editDepartmentMessage('${esc(m.id)}')">✏️ Modifica</button>
               <button type="button" class="btn-sm" style="background:var(--danger-red);" onclick="deleteDepartmentMessage('${esc(m.id)}')">🗑️ Elimina</button>
@@ -2865,11 +2927,18 @@
         }).join('');
       }
       const unreadCount = activeItem.departmentMessages.filter(m => m.to === deptKey && !m.read).length;
-      $('privateUnreadCount').textContent = unreadCount ? `(${unreadCount})` : '';
-      if (markRead && unreadCount) {
-        activeItem.departmentMessages.forEach(m => { if (m.to === deptKey && !m.read) { m.read = true; changedReadState = true; } });
-      }
-      if (changedReadState) saveData();
+      const unreadLabel = $('privateUnreadCount'); if (unreadLabel) unreadLabel.textContent = unreadCount ? `(${unreadCount})` : '';
+    }
+
+    async function markDepartmentMessageRead(messageId) {
+      if (!activeItem || !activeItem.departmentMessages || selectedStepIdx === null) return;
+      const msg = activeItem.departmentMessages.find(m => m.id === messageId && m.to === stepKey(ROUTE_STEPS[selectedStepIdx]));
+      if (!msg) return;
+      msg.read = true;
+      if (msg.systemTag === 'promo-budget') activeItem.promoBudgetUnread = false;
+      await saveData();
+      renderDepartmentMessages(false);
+      renderFeed();
     }
 
     async function sendDepartmentMessage() {
@@ -3054,6 +3123,15 @@
       if (!activeItem.approvedSteps.includes(selectedStepIdx)) activeItem.approvedSteps.push(selectedStepIdx);
 
       const deptKey = stepKey(ROUTE_STEPS[selectedStepIdx]);
+      if (selectedStepIdx === 1) {
+        if (!activeItem.departmentMessages) activeItem.departmentMessages = [];
+        activeItem.departmentMessages.push({
+          id: 'dm_promo_budget_' + Date.now(),
+          from: deptKey, to: 'Promo', fromLabel: 'Tech Serv', toLabel: 'Promo',
+          text: 'Inserire Budget Promo', date: getNow(), read: false, systemTag: 'promo-budget'
+        });
+        activeItem.promoBudgetUnread = true;
+      }
       if (activeItem.statusMessages) activeItem.statusMessages = activeItem.statusMessages.filter(st => st.dept !== deptKey);
       if (activeItem.mailDepts) activeItem.mailDepts = activeItem.mailDepts.filter(d => d !== deptKey);
       if (activeItem.alertsList) activeItem.alertsList = activeItem.alertsList.filter(al => al.target !== deptKey);
@@ -3285,6 +3363,13 @@
     }
 
     function closeEditModal() { $('editModal').classList.add('hidden'); }
+
+    async function updatePraticaField(praticaId, field, value) {
+      const p = pratiche.find(x => x.id === praticaId);
+      if (!p) return;
+      p[field] = value.trim();
+      await saveData();
+    }
 
     async function updatePratica(e) {
       e.preventDefault();
