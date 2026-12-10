@@ -348,6 +348,7 @@
         <button class="btn-sm stepact" style="background: #2563eb;" onclick="openQuickChatFromStep()">💬 Scrivi in chat</button>
         <button class="btn-sm stepact" style="background: #7c3aed;" onclick="openDepartmentChatFromStep()">✉️ Chat con reparti</button>
          <button class="btn-sm stepact" style="background:#475569;" onclick="goToTaskForActiveFlow()">📋 Vai al Task</button>
+         <button class="btn-sm stepact" id="btnGoPromoFromFlow" style="display:none; background:#0f766e;" onclick="goToPromoForActiveFlow()">📣 VAI alla Promo</button>
         <div style="border-top:1px solid var(--border-color); margin-top:8px; padding-top:14px;">
           <label for="deptShortNoteInput" style="display:block; color:var(--gold-light); font-size:13px; font-weight:bold; margin-bottom:6px;">Breve messaggio sotto il pallino (max 55 caratteri)</label>
           <input id="deptShortNoteInput" class="form-control" maxlength="55" placeholder="Es. In attesa di conferma...">
@@ -1972,6 +1973,7 @@
         }
 
         const gotoFlussoBtnHTML = (!t.isManual && t.praticaId) ? `<button type="button" class="btn-secondary-outline btn-sm" style="padding: 6px 10px; font-size: 12px;" onclick="goToPraticaFromTodo('${t.praticaId}')" title="Vai al flusso di provenienza">🔗 Flusso</button>` : '';
+        const gotoPromoBtnHTML = (!t.isManual && t.praticaId) ? `<button type="button" class="btn-secondary-outline btn-sm" style="padding: 6px 10px; font-size: 12px; background:rgba(15,118,110,.18); border-color:#0f766e; color:#5eead4;" onclick="goToPromoFromTodo('${t.praticaId}')" title="Apri la Promo collegata a questa pratica">📣 Promo</button>` : '';
 
         const chatButtonOnClick = t.isManual ? `openTodoChatModal('${safeId}')` : `openPraticaTodoChatModal('${t.praticaId}')`;
 
@@ -2004,6 +2006,7 @@
             </div>
             <div style="display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; width: 112px; max-width: 112px; flex-shrink: 0; flex-direction: column; align-items: stretch;">
               ${gotoFlussoBtnHTML}
+              ${gotoPromoBtnHTML}
               <button type="button" class="btn-solve-sm" onclick="${chatButtonOnClick}">💬 Chat</button>
               <button type="button" class="btn-secondary-outline btn-sm" style="padding: 6px 10px; font-size: 12px;" title="${t.pinnedTask ? 'Stacca dall\'alto' : 'Fissa in alto'}" onclick="${t.isManual ? `toggleTaskPin('${safeId}')` : `toggleAutoTaskPin('${t.praticaId}')`}">${t.pinnedTask ? '📌 Stacca' : '📌 Fissa'}</button>
               ${t.isManual ? `
@@ -2642,6 +2645,30 @@
       }, 120);
     }
 
+    function goToPromoForActiveFlow() {
+      if (!activeItem) return;
+      const praticaId = activeItem.id;
+      closeStepClickModal();
+      goToPromoForPratica(praticaId);
+    }
+
+    function goToPromoFromTodo(praticaId) {
+      goToPromoForPratica(praticaId);
+    }
+
+    function goToPromoForPratica(praticaId) {
+      ensurePromoEvents();
+      const ev = promoEvents.find(e => e.praticaId === praticaId);
+      if (!ev) { showToast('Non trovo la scheda Promo collegata a questa pratica.'); return; }
+      ev.isExpanded = true;
+      switchTab('promo');
+      renderPromo();
+      setTimeout(() => {
+        const el = Array.from(document.querySelectorAll('#promoList [data-promo-id]')).find(node => node.dataset.promoId === ev.id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+
     function toggleTodoExpand(id) {
       const t = manualTodos.find(x => x.id === id);
       if (t) { t.isExpanded = !t.isExpanded; renderTodoList(); }
@@ -2806,6 +2833,7 @@
 
       const chatOnly = isStepLocked(activeItem, idx) && !stepHasMarker(activeItem, deptKey);
       selectedStepIdx = idx;
+      $('btnGoPromoFromFlow').style.display = deptKey === 'Promo' ? 'block' : 'none';
       ['btnStall', 'btnSendBack', 'btnBlock'].forEach(b => { $(b).style.display = chatOnly ? 'none' : 'block'; });
 
       if (activeItem.mailDepts && activeItem.mailDepts.includes(deptKey)) {
@@ -3562,7 +3590,10 @@
       });
       promoEvents.forEach(ev => {
         if (!Array.isArray(ev.categories)) ev.categories = [];
-        ev.categories.forEach(c => { if (!Array.isArray(c.points)) c.points = []; });
+        ev.categories.forEach(c => {
+          if (!Array.isArray(c.points)) c.points = [];
+          c.points.forEach(pt => { if (pt.expense !== undefined && pt.expense !== null && pt.expense !== '') pt.expense = Math.max(0, promoMoneyValue(pt.expense)); });
+        });
         if (ev.praticaId) {
           const p = pratiche.find(x => x.id === ev.praticaId);
           if (p) ev.snap = promoSnap(p);
@@ -3577,6 +3608,39 @@
         return { src: ev.snap || {}, live: false, orphan: true, archived: false };
       }
       return { src: ev, live: false, orphan: false, archived: false };
+    }
+
+    function promoMoneyValue(value) {
+      if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+      let raw = String(value || '').trim().replace(/[^0-9,.-]/g, '');
+      if (!raw) return 0;
+      if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/\./g, '').replace(',', '.');
+      else if (raw.includes(',')) raw = raw.replace(',', '.');
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function promoExpenseTotal(ev) {
+      return (ev.categories || []).reduce((sum, c) =>
+        sum + (c.points || []).reduce((sub, pt) => sub + Math.max(0, promoMoneyValue(pt.expense)), 0), 0);
+    }
+
+    function promoFormatEuro(value) {
+      return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(value || 0);
+    }
+
+    async function promoSetExpense(evId, catId, ptId, value) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = (ev.categories || []).find(x => x.id === catId); if (!c) return;
+      const pt = (c.points || []).find(x => x.id === ptId); if (!pt) return;
+      const raw = String(value ?? '').trim();
+      if (!raw) delete pt.expense;
+      else {
+        const amount = promoMoneyValue(raw);
+        if (amount < 0) { showToast('Inserisci una spesa positiva.'); renderPromo(); return; }
+        pt.expense = amount;
+      }
+      await promoCommit();
     }
 
     function promoStats(ev) {
@@ -3655,8 +3719,15 @@
 
       let body = '';
       if (open) {
+        const spent = promoExpenseTotal(ev);
+        const budget = promoMoneyValue(s.budgetPromo);
         const info = PROMO_INFO_FIELDS.map(([k, label]) => {
           const val = String(s[k] || '').trim();
+          if (k === 'budgetPromo') {
+            const remaining = budget - spent;
+            return `<div class="promo-info-box"><div class="lbl">Budget disponibile</div><div class="val${val ? '' : ' empty'}">${val ? esc(val) : '—'}</div></div>
+              <div class="promo-info-box"><div class="lbl">Budget rimanente</div><div class="val" style="color:${val && remaining < 0 ? '#fc8181' : '#68d391'};">${val ? promoFormatEuro(remaining) : '—'}</div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Spese registrate: ${promoFormatEuro(spent)}</div></div>`;
+          }
           return `<div class="promo-info-box"><div class="lbl">${label}</div><div class="val${val ? '' : ' empty'}">${val ? esc(val) : '—'}</div></div>`;
         }).join('');
 
@@ -3672,6 +3743,7 @@
               <input type="checkbox" ${pt.done ? 'checked' : ''} aria-label="Fatto" onchange="promoTogglePoint('${ev.id}','${c.id}','${pt.id}')">
               <span class="promo-point-num">${pi + 1}.</span>
               <span class="promo-point-text">${linkify(pt.text)}</span>
+              <label style="display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px;color:var(--text-muted);" title="Spesa sostenuta per questo punto promo">€ <input type="number" min="0" step="0.01" value="${pt.expense != null ? esc(String(pt.expense)) : ''}" placeholder="—" aria-label="Spesa sostenuta" style="width:82px;background:#1c0507;border:1px solid var(--border-color);border-radius:6px;color:#fff;padding:5px;font-size:12px;" onchange="promoSetExpense('${ev.id}','${c.id}','${pt.id}',this.value)"></label>
               <button type="button" title="Modifica punto" onclick="promoEditPoint('${ev.id}','${c.id}','${pt.id}')">✏️</button>
               <button type="button" class="del" title="Elimina punto" onclick="promoDeletePoint('${ev.id}','${c.id}','${pt.id}')">✕</button>
             </div>`).join('');
@@ -3701,6 +3773,7 @@
             ${isAuto && v.live ? '<div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Nome, data e info arrivano dal flusso e si aggiornano da soli.</div>' : ''}
             <div style="display:flex; gap:8px; flex-wrap:wrap;">${actions.join('')}</div>
             <div class="promo-cats-title">🎯 Azioni promozionali</div>
+            <div style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px;">Puoi registrare facoltativamente la spesa sostenuta per ogni punto: il totale viene sottratto dal budget disponibile e aggiorna il Budget rimanente.</div>
             ${cats || '<div style="color:var(--text-muted); font-size:14px; margin-bottom:8px;">Nessuna categoria ancora: creane una (es. Social Media, Stampa, Radio...).</div>'}
             <div class="promo-add-cat">
               <div style="font-size:13px; font-weight:bold; color:var(--gold-light); margin-bottom:8px;">➕ Nuova categoria di azioni</div>
@@ -3713,7 +3786,7 @@
       }
 
       return `
-        <div class="card promo-card ${isAuto ? 'promo-auto' : ''}">
+        <div class="card promo-card ${isAuto ? 'promo-auto' : ''}" data-promo-id="${esc(ev.id)}">
           <div class="promo-head" role="button" tabindex="0" onclick="togglePromoExpand('${ev.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePromoExpand('${ev.id}');}">
             <div style="min-width:0; flex:1;">
               <div>${kindBadge}${extra}<span class="todo-badge assignee">🎯 ${st.done}/${st.total} azioni</span></div>
