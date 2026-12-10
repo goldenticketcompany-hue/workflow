@@ -126,6 +126,41 @@
     .form-control { width: 100%; background: #2a080c; border: 1.5px solid var(--border-color); color: #fff; padding: 12px; border-radius: 10px; font-size: 16px; }
     .form-control-lg { font-size: 18px; font-weight: bold; padding: 14px; border: 2px solid var(--gold-main); color: var(--gold-light); }
 
+
+    /* ===== PROMO ===== */
+    .promo-card { border-left: 6px solid var(--gold-main); }
+    .promo-card.promo-auto { border-left-color: var(--success-green); }
+    .promo-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; cursor: pointer; }
+    .promo-chevron { font-size: 22px; color: var(--gold-light); font-weight: 900; padding: 2px 6px; }
+    .promo-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
+    .promo-info-box { background: #2a080c; border: 1.5px solid var(--border-color); border-radius: 10px; padding: 10px 12px; }
+    .promo-info-box .lbl { font-size: 11px; font-weight: bold; color: var(--gold-light); text-transform: uppercase; letter-spacing: 0.5px; }
+    .promo-info-box .val { font-size: 15px; font-weight: bold; color: #fff; margin-top: 4px; overflow-wrap: anywhere; }
+    .promo-info-box .val.empty { color: var(--text-muted); font-weight: normal; }
+    .promo-progress { height: 8px; background: #3a0d12; border-radius: 6px; overflow: hidden; margin-top: 8px; max-width: 280px; }
+    .promo-progress > div { height: 100%; background: linear-gradient(90deg, #38a169, #68d391); }
+    .promo-section-title { font-size: 20px; font-weight: 900; color: #e00000; background: #ffffff; text-align: center; text-transform: uppercase; letter-spacing: 1px; margin: 30px 0 16px; padding: 12px 18px; border-radius: 10px; border: 3px solid #e00000; box-shadow: 0 0 14px rgba(224,0,0,0.35); }
+    .promo-section-title:first-child { margin-top: 6px; }
+    .promo-cats-title { font-size: 16px; font-weight: 900; color: var(--gold-light); margin: 18px 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .promo-cat { background: #2a080c; border: 2px solid var(--gold-main); border-radius: 14px; margin-bottom: 14px; overflow: hidden; }
+    .promo-cat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: linear-gradient(135deg, #d69e2e, #b7791f); color: #000; padding: 10px 14px; }
+    .promo-cat-name { font-size: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; overflow-wrap: anywhere; }
+    .promo-cat-count { font-size: 12px; font-weight: bold; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 2px 8px; margin-left: 8px; }
+    .promo-cat-actions button { background: rgba(0,0,0,0.15); border: none; border-radius: 6px; cursor: pointer; font-size: 14px; padding: 4px 8px; margin-left: 4px; }
+    .promo-cat-body { padding: 10px 14px 14px; }
+    .promo-point { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border-color); }
+    .promo-point:last-of-type { border-bottom: none; }
+    .promo-point input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; cursor: pointer; accent-color: var(--success-green); margin-top: 1px; }
+    .promo-point-num { min-width: 22px; color: var(--gold-light); font-weight: bold; }
+    .promo-point-text { flex: 1; min-width: 0; font-size: 15px; color: #fff; overflow-wrap: anywhere; white-space: pre-line; }
+    .promo-point.done .promo-point-text { text-decoration: line-through; opacity: 0.6; }
+    .promo-point button { background: transparent; border: none; cursor: pointer; font-size: 16px; padding: 2px 6px; color: var(--text-muted); }
+    .promo-point button.del { color: #fc8181; }
+    .promo-add-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .promo-add-row .form-control { flex: 1; min-width: 180px; padding: 10px; font-size: 15px; }
+    .promo-add-cat { background: rgba(214,158,46,0.08); border: 2px dashed var(--gold-main); border-radius: 14px; padding: 14px; margin-top: 10px; }
+    .promo-empty { text-align: center; color: var(--text-muted); padding: 26px 10px; font-size: 15px; }
+
     body.logged-out .link-item-card button { display: none; }
     #dataBanner { display: none; position: sticky; top: 0; z-index: 200; background: var(--danger-red); color: #fff; padding: 10px 16px; font-weight: bold; font-size: 14px; text-align: center; }
   </style>
@@ -136,6 +171,7 @@
 
   <datalist id="assigneeSuggestions"></datalist>
   <div id="dataBanner" role="alert"></div>
+  <datalist id="promoCatList"><option value="Social Media"><option value="Stampa / Ufficio stampa"><option value="Radio"><option value="TV"><option value="Affissioni / Outdoor"><option value="Digital ADV"><option value="Newsletter / DEM"><option value="Influencer / Ambassador"><option value="Partnership / Convenzioni"><option value="Materiali / Grafica"><option value="Altro"></datalist>
   <div id="toast" role="status"></div>
   <button id="backToTodoBtn" onclick="switchTab('todo')" style="display:none;">↩️ Torna ai task</button>
   <button id="scrollTopBtn" onclick="scrollToTop()" title="Torna all'inizio" aria-label="Torna all'inizio">↑</button>
@@ -148,6 +184,7 @@
     <div class="nav-tabs">
       <button class="tab-btn active" id="btnTabTodo" onclick="switchTab('todo')">📋 Task</button>
       <button class="tab-btn" id="btnTabFlussi" onclick="switchTab('flussi')">📊 Flussi</button>
+      <button class="tab-btn" id="btnTabPromo" onclick="switchTab('promo')" style="display:none;">📣 Promo</button>
       <button class="tab-btn" id="btnTabLinks" onclick="switchTab('links')">🔗 Link Utili</button>
        <button class="tab-btn" id="btnTabGolden" onclick="switchTab('golden')">⭐ Link Golden</button>
       <button class="tab-btn" id="btnBackup" style="display:none;" onclick="exportBackup()" title="Scarica una copia di tutti i dati">💾 Backup</button>
@@ -160,7 +197,7 @@
     <div id="loginGate" style="display:none;">
       <div class="card" style="max-width: 420px; margin: 40px auto;">
         <div class="client-title-main" style="margin-bottom: 6px;">🔒 Accesso riservato</div>
-        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 18px;">Flussi e Task sono visibili solo al team. I Link Utili restano consultabili da tutti.</p>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 18px;">Flussi, Task e Promo sono visibili solo al team. I Link Utili restano consultabili da tutti.</p>
         <form onsubmit="doLogin(event)">
           <div class="form-group">
             <label for="loginEmail">Email</label>
@@ -261,6 +298,25 @@
       </div>
       <div id="linksListContainer"></div>
     </div>
+    <!-- SEZIONE PROMO -->
+    <div id="sectionPromo" style="display:none;">
+      <div class="toolbar">
+        <input type="text" id="searchPromoInput" class="search-input" aria-label="Cerca evento o azione promozionale" oninput="renderPromo()" placeholder="Cerca evento, attività o azione promo...">
+        <select id="filterPromoType" class="select-filter" aria-label="Filtra eventi" onchange="renderPromo()">
+          <option value="ALL">📣 Tutti gli Eventi</option>
+          <option value="AUTO">📊 Dai Flussi</option>
+          <option value="MANUAL">📝 Manuali (Eventi / Attività)</option>
+          <option value="ARCH">📦 Pratiche archiviate</option>
+        </select>
+        <button class="btn-gold" onclick="openPromoModal()">+ Evento / Attività</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px; background: rgba(28,5,7,0.7); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border-color);">
+        <button type="button" id="btnToggleAllPromo" class="btn-secondary-outline btn-sm" onclick="toggleAllPromo()">📂 Espandi Tutto</button>
+        <span style="font-size:13px; color:var(--text-muted);">Ogni pratica dei Flussi genera in automatico un evento. Aggiungi le azioni promo per categoria.</span>
+      </div>
+      <div id="promoList"></div>
+    </div>
+
     <div id="sectionGolden" style="display:none;">
       <div class="toolbar">
         <input type="text" id="searchGoldenInput" class="search-input" placeholder="Cerca nei Link Golden..." oninput="renderGoldenLinks()">
@@ -409,6 +465,68 @@
   </div>
 
   <!-- MODAL NUOVA PRATICA -->
+  <!-- MODAL EVENTO / ATTIVITA' PROMO MANUALE -->
+  <div class="modal-overlay hidden" id="promoModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="promoModalTitle">Nuovo Evento / Attività</div>
+        <button class="close-x" aria-label="Chiudi" onclick="closePromoModal()">✕</button>
+      </div>
+      <form onsubmit="savePromoEvent(event)">
+        <input type="hidden" id="promoEvId">
+        <div class="form-group">
+          <label for="promoKind">Tipo *</label>
+          <select id="promoKind" class="form-control">
+            <option value="evento">🎭 Evento</option>
+            <option value="attivita">🛠 Attività</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="promoName" style="color: var(--gold-light); font-size: 15px;">Nome *</label>
+          <input type="text" id="promoName" class="form-control form-control-lg" required placeholder="Es. Caravaggio - Festival / Campagna newsletter...">
+        </div>
+        <div class="form-group">
+          <label for="promoClient">Teatro / Luogo</label>
+          <input type="text" id="promoClient" class="form-control" placeholder="Es. Teatro Manzoni Cassino">
+        </div>
+        <div class="form-group">
+          <label>Data</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:13px; color:var(--text-muted);">dal</span>
+            <input type="date" id="promoDate" class="form-control" style="flex:1; min-width:140px; width:auto;">
+            <span style="font-size:13px; color:var(--text-muted);">al</span>
+            <input type="date" id="promoDateEnd" class="form-control" style="flex:1; min-width:140px; width:auto;">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="promoDesc">Note / Descrizione</label>
+          <textarea id="promoDesc" class="form-control" rows="3" placeholder="Dettagli sull'evento o sull'attività..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="promo_condizioni">Condizioni</label>
+          <input type="text" id="promo_condizioni" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="promo_capienzaTeatro">Capienza teatro</label>
+          <input type="text" id="promo_capienzaTeatro" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="promo_breakEvenSpettatori">Break even spett./€</label>
+          <input type="text" id="promo_breakEvenSpettatori" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="promo_budgetPromo">Budget promo</label>
+          <input type="text" id="promo_budgetPromo" class="form-control">
+        </div>
+        <div class="form-group">
+          <label for="promo_provenienza">Città di provenienza</label>
+          <input type="text" id="promo_provenienza" class="form-control">
+        </div>
+        <div style="text-align: right; margin-top: 18px;"><button type="submit" class="btn-gold" id="promoModalSubmit">Crea</button></div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay hidden" id="newModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -756,6 +874,7 @@
     let archivedTodos = [];
     let utileLinks = [];
     let goldenLinks = [];
+    let promoEvents = [];
     let isArchivedSectionOpen = false;
     let selectedStepIdx = null;
 
@@ -865,6 +984,7 @@
       archivedTodos = d.archivedTodos || [];
       legacyLinks = d.utileLinks || [];
       goldenLinks = d.goldenLinks || [];
+      promoEvents = Array.isArray(d.promoEvents) ? d.promoEvents : [];
 
       pratiche.forEach(p => {
         if (p.owner && !p.ownerExt && !p.ownerInt) p.ownerExt = p.owner;
@@ -891,6 +1011,7 @@
         delete t.subtasks;
         if (t.isExpanded === undefined) t.isExpanded = false;
       });
+      ensurePromoEvents();
     }
 
     async function loadData(canRetry = true) {
@@ -980,7 +1101,8 @@
       }
       try {
         await client.auth.getSession();
-        const error = await writeRow('main', { pratiche, manualTodos, archivedTodos, utileLinks: legacyLinks, goldenLinks });
+        ensurePromoEvents();
+        const error = await writeRow('main', { pratiche, manualTodos, archivedTodos, utileLinks: legacyLinks, goldenLinks, promoEvents });
         if (error) throw error;
         showBanner('');
         renderApp();
@@ -1012,7 +1134,7 @@
 
     function exportBackup() {
       if (!session) return;
-      const blob = new Blob([JSON.stringify({ pratiche, manualTodos, archivedTodos, utileLinks, definedFolders }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ pratiche, manualTodos, archivedTodos, utileLinks, definedFolders, goldenLinks, promoEvents }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'golden-ticket-backup-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -1066,13 +1188,16 @@
     }
 
     function updateView() {
-      if (!session && currentTab === 'golden') currentTab = 'links';
+      if (!session && (currentTab === 'golden' || currentTab === 'promo')) currentTab = 'links';
       const locked = !session && currentTab !== 'links';
       $('loginGate').style.display = locked ? 'block' : 'none';
       $('sectionFlussi').style.display = (!locked && currentTab === 'flussi') ? 'block' : 'none';
       $('sectionTodo').style.display = (!locked && currentTab === 'todo') ? 'block' : 'none';
       $('sectionLinks').style.display = currentTab === 'links' ? 'block' : 'none';
       $('sectionGolden').style.display = (session && currentTab === 'golden') ? 'block' : 'none';
+      $('sectionPromo').style.display = (session && currentTab === 'promo') ? 'block' : 'none';
+      $('btnTabPromo').className = currentTab === 'promo' ? 'tab-btn active' : 'tab-btn';
+      $('btnTabPromo').style.display = session ? '' : 'none';
       $('btnTabFlussi').className = currentTab === 'flussi' ? 'tab-btn active' : 'tab-btn';
       $('btnTabTodo').className = currentTab === 'todo' ? 'tab-btn active' : 'tab-btn';
       $('btnTabLinks').className = currentTab === 'links' ? 'tab-btn active' : 'tab-btn';
@@ -1128,7 +1253,7 @@
       if (session) {
         if (confirm('Vuoi uscire?')) client.auth.signOut();
       } else {
-        if (currentTab === 'links') currentTab = 'todo';
+        if (currentTab === 'links') currentTab = 'flussi';
         updateView();
         const em = $('loginEmail'); if (em) em.focus();
       }
@@ -1136,7 +1261,7 @@
 
     async function handleSignedIn(sess) {
       session = sess;
-      if (!userPickedTab) currentTab = 'todo';
+      if (!userPickedTab) currentTab = 'flussi';
       updateAuthUI();
       updateView();
       await loadAll();
@@ -1146,7 +1271,7 @@
     function handleSignedOut() {
       session = null;
       dataLoaded = false;
-      pratiche = []; manualTodos = []; archivedTodos = []; legacyLinks = []; goldenLinks = [];
+      pratiche = []; manualTodos = []; archivedTodos = []; legacyLinks = []; goldenLinks = []; promoEvents = [];
       selectedStepIdx = null;
       document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
       currentTab = 'links';
@@ -1212,6 +1337,7 @@
       renderArchivedTodoList();
       renderLinksList();
       renderGoldenLinks();
+      renderPromo();
       updateArchiveCount();
     }
 
@@ -3413,6 +3539,332 @@
         pratiche = pratiche.filter(p => p.id !== id);
         await saveData();
       }
+    }
+
+
+    // ================= PROMO =================
+    const PROMO_INFO_FIELDS = [['condizioni','Condizioni'],['capienzaTeatro','Capienza teatro'],['breakEvenSpettatori','Break even spett./€'],['budgetPromo','Budget promo'],['provenienza','Città di provenienza']];
+
+    function promoSnap(p) {
+      const o = { title: p.title || '', client: p.client || '', showDate: p.showDate || '', showDateEnd: p.showDateEnd || '', description: p.description || '' };
+      PROMO_INFO_FIELDS.forEach(([k]) => { o[k] = p[k] || ''; });
+      return o;
+    }
+
+    function ensurePromoEvents() {
+      if (!Array.isArray(promoEvents)) promoEvents = [];
+      const seen = new Set(promoEvents.filter(e => e.praticaId).map(e => e.praticaId));
+      pratiche.forEach(p => {
+        if (!seen.has(p.id)) {
+          promoEvents.push({ id: 'pe_' + p.id, praticaId: p.id, manual: false, kind: 'evento', categories: [], isExpanded: false });
+          seen.add(p.id);
+        }
+      });
+      promoEvents.forEach(ev => {
+        if (!Array.isArray(ev.categories)) ev.categories = [];
+        ev.categories.forEach(c => { if (!Array.isArray(c.points)) c.points = []; });
+        if (ev.praticaId) {
+          const p = pratiche.find(x => x.id === ev.praticaId);
+          if (p) ev.snap = promoSnap(p);
+        }
+      });
+    }
+
+    function promoSource(ev) {
+      if (ev.praticaId) {
+        const p = pratiche.find(x => x.id === ev.praticaId);
+        if (p) return { src: p, live: true, orphan: false, archived: !!p.isArchived };
+        return { src: ev.snap || {}, live: false, orphan: true, archived: false };
+      }
+      return { src: ev, live: false, orphan: false, archived: false };
+    }
+
+    function promoStats(ev) {
+      let total = 0, done = 0;
+      (ev.categories || []).forEach(c => (c.points || []).forEach(pt => { total++; if (pt.done) done++; }));
+      return { total, done, pct: total ? Math.round(done * 100 / total) : 0 };
+    }
+
+    function promoNewId(prefix) { return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+    function promoFind(id) { return promoEvents.find(e => e.id === id); }
+    function promoCommit() { renderPromo(); return saveData(); }
+
+    function renderPromo() {
+      const box = $('promoList');
+      if (!box) return;
+      if (!session || !dataLoaded) { box.innerHTML = ''; return; }
+      ensurePromoEvents();
+
+      const ae = document.activeElement;
+      const keep = (ae && box.contains(ae) && ae.id) ? { id: ae.id, v: ae.value, s: ae.selectionStart } : null;
+
+      const q = ($('searchPromoInput').value || '').toLowerCase().trim();
+      const type = $('filterPromoType').value;
+
+      const rows = promoEvents.map(ev => ({ ev, v: promoSource(ev) })).filter(({ ev, v }) => {
+        if (type === 'ARCH') { if (!v.archived) return false; }
+        else {
+          if (v.archived) return false;
+          if (type === 'AUTO' && !ev.praticaId) return false;
+          if (type === 'MANUAL' && ev.praticaId) return false;
+        }
+        if (!q) return true;
+        const hay = [v.src.title, v.src.client, v.src.description, ...PROMO_INFO_FIELDS.map(([k]) => v.src[k]),
+          ...(ev.categories || []).flatMap(c => [c.name, ...(c.points || []).map(pt => pt.text)])].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      const byDate = (a, b) => {
+        const da = a.v.src.showDate || '9999', db = b.v.src.showDate || '9999';
+        return String(da).localeCompare(String(db)) || String(a.v.src.title || '').localeCompare(String(b.v.src.title || ''), 'it');
+      };
+      const auto = rows.filter(r => r.ev.praticaId).sort(byDate);
+      const manual = rows.filter(r => !r.ev.praticaId).sort(byDate);
+
+      let html = '';
+      if (type !== 'MANUAL') {
+        if (auto.length) html += `<div class="promo-section-title">📊 Eventi dai Flussi (${auto.length})</div>` + auto.map(r => promoCardHTML(r.ev, r.v)).join('');
+      }
+      if (type !== 'AUTO' && type !== 'ARCH') {
+        if (manual.length) html += `<div class="promo-section-title">📝 Eventi e Attività Manuali (${manual.length})</div>` + manual.map(r => promoCardHTML(r.ev, r.v)).join('');
+      }
+      if (!html) html = `<div class="promo-empty">Nessun evento da mostrare.<br>Gli eventi dei flussi compaiono da soli: per le altre iniziative usa <strong>+ Evento / Attività</strong>.</div>`;
+      box.innerHTML = html;
+
+      const allOpen = rows.length > 0 && rows.every(r => r.ev.isExpanded);
+      const tb = $('btnToggleAllPromo');
+      if (tb) tb.textContent = allOpen ? '📁 Comprimi Tutto' : '📂 Espandi Tutto';
+
+      if (keep) {
+        const el = $(keep.id);
+        if (el) { el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.s, keep.s); } catch (e) {} }
+      }
+    }
+
+    function promoCardHTML(ev, v) {
+      const s = v.src;
+      const st = promoStats(ev);
+      const isAuto = !!ev.praticaId;
+      const kindBadge = isAuto
+        ? '<span class="todo-badge green">📊 DA FLUSSO</span>'
+        : (ev.kind === 'attivita' ? '<span class="todo-badge amber">🛠 ATTIVITÀ</span>' : '<span class="todo-badge">🎭 EVENTO MANUALE</span>');
+      const extra = v.orphan ? '<span class="todo-badge red">Pratica eliminata</span>' : (v.archived ? '<span class="todo-badge">📦 Pratica archiviata</span>' : '');
+      const dates = formatShowDates(s);
+      const sub = [s.client, dates].filter(Boolean).map(esc).join(' &nbsp;•&nbsp; ');
+      const open = !!ev.isExpanded;
+
+      let body = '';
+      if (open) {
+        const info = PROMO_INFO_FIELDS.map(([k, label]) => {
+          const val = String(s[k] || '').trim();
+          return `<div class="promo-info-box"><div class="lbl">${label}</div><div class="val${val ? '' : ' empty'}">${val ? esc(val) : '—'}</div></div>`;
+        }).join('');
+
+        const actions = [];
+        if (v.live) actions.push(`<button type="button" class="btn-secondary-outline btn-sm" onclick="promoGoToFlow('${ev.praticaId}')">📊 Apri il flusso (modifica info)</button>`);
+        if (!isAuto) actions.push(`<button type="button" class="btn-secondary-outline btn-sm" onclick="openPromoModal('${ev.id}')">✏️ Modifica</button>`);
+        if (!v.live) actions.push(`<button type="button" class="btn-danger-outline btn-sm" onclick="deletePromoEvent('${ev.id}')">🗑 Elimina</button>`);
+
+        const cats = (ev.categories || []).map((c, ci) => {
+          const done = (c.points || []).filter(p => p.done).length;
+          const pts = (c.points || []).map((pt, pi) => `
+            <div class="promo-point${pt.done ? ' done' : ''}">
+              <input type="checkbox" ${pt.done ? 'checked' : ''} aria-label="Fatto" onchange="promoTogglePoint('${ev.id}','${c.id}','${pt.id}')">
+              <span class="promo-point-num">${pi + 1}.</span>
+              <span class="promo-point-text">${linkify(pt.text)}</span>
+              <button type="button" title="Modifica punto" onclick="promoEditPoint('${ev.id}','${c.id}','${pt.id}')">✏️</button>
+              <button type="button" class="del" title="Elimina punto" onclick="promoDeletePoint('${ev.id}','${c.id}','${pt.id}')">✕</button>
+            </div>`).join('');
+          return `
+            <div class="promo-cat">
+              <div class="promo-cat-head">
+                <div><span class="promo-cat-name">📌 ${esc(c.name)}</span><span class="promo-cat-count">${done}/${(c.points || []).length}</span></div>
+                <div class="promo-cat-actions">
+                  <button type="button" title="Rinomina categoria" onclick="promoRenameCat('${ev.id}','${c.id}')">✏️</button>
+                  <button type="button" title="Elimina categoria" onclick="promoDeleteCat('${ev.id}','${c.id}')">🗑</button>
+                </div>
+              </div>
+              <div class="promo-cat-body">
+                ${pts || '<div style="color:var(--text-muted); font-size:14px;">Nessun punto: aggiungine uno qui sotto.</div>'}
+                <div class="promo-add-row">
+                  <input type="text" id="pp_${c.id}" class="form-control" placeholder="Nuovo punto / azione in &quot;${esc(c.name)}&quot;..." onkeydown="if(event.key==='Enter'){event.preventDefault();promoAddPoint('${ev.id}','${c.id}');}">
+                  <button type="button" class="btn-secondary-outline btn-sm" onclick="promoAddPoint('${ev.id}','${c.id}')">+ Punto</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        body = `
+          <div style="margin-top:14px; border-top:1px solid var(--border-color); padding-top:6px;">
+            <div class="promo-info-grid">${info}</div>
+            ${s.description ? `<div class="card-description-block" style="font-size:14px; color:var(--text-main); margin-bottom:12px;">${linkify(s.description)}</div>` : ''}
+            ${isAuto && v.live ? '<div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Nome, data e info arrivano dal flusso e si aggiornano da soli.</div>' : ''}
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">${actions.join('')}</div>
+            <div class="promo-cats-title">🎯 Azioni promozionali</div>
+            ${cats || '<div style="color:var(--text-muted); font-size:14px; margin-bottom:8px;">Nessuna categoria ancora: creane una (es. Social Media, Stampa, Radio...).</div>'}
+            <div class="promo-add-cat">
+              <div style="font-size:13px; font-weight:bold; color:var(--gold-light); margin-bottom:8px;">➕ Nuova categoria di azioni</div>
+              <div class="promo-add-row" style="margin-top:0;">
+                <input type="text" id="pc_${ev.id}" class="form-control" list="promoCatList" placeholder="Es. Social Media, Stampa, Radio..." onkeydown="if(event.key==='Enter'){event.preventDefault();promoAddCat('${ev.id}');}">
+                <button type="button" class="btn-gold btn-sm" onclick="promoAddCat('${ev.id}')">+ Categoria</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <div class="card promo-card ${isAuto ? 'promo-auto' : ''}">
+          <div class="promo-head" role="button" tabindex="0" onclick="togglePromoExpand('${ev.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePromoExpand('${ev.id}');}">
+            <div style="min-width:0; flex:1;">
+              <div>${kindBadge}${extra}<span class="todo-badge assignee">🎯 ${st.done}/${st.total} azioni</span></div>
+              <div class="client-title-main" style="overflow-wrap:anywhere;">${esc(s.title || '(senza nome)')}</div>
+              ${sub ? `<div style="font-size:14px; color:var(--text-muted);">${sub}</div>` : ''}
+              <div class="promo-progress" title="${st.pct}% completato"><div style="width:${st.pct}%"></div></div>
+            </div>
+            <div class="promo-chevron">${open ? '▾' : '▸'}</div>
+          </div>
+          ${body}
+        </div>`;
+    }
+
+    function togglePromoExpand(id) {
+      const ev = promoFind(id);
+      if (ev) { ev.isExpanded = !ev.isExpanded; renderPromo(); }
+    }
+
+    function toggleAllPromo() {
+      const ids = new Set();
+      document.querySelectorAll('#promoList .promo-head').forEach(h => {
+        const m = /togglePromoExpand\('([^']+)'\)/.exec(h.getAttribute('onclick') || '');
+        if (m) ids.add(m[1]);
+      });
+      const list = promoEvents.filter(e => ids.has(e.id));
+      const expand = !list.every(e => e.isExpanded);
+      list.forEach(e => { e.isExpanded = expand; });
+      renderPromo();
+    }
+
+    function promoGoToFlow(praticaId) {
+      const p = pratiche.find(x => x.id === praticaId);
+      if (!p) return;
+      p.isExpanded = true;
+      switchTab('flussi');
+      renderFeed();
+      setTimeout(() => {
+        const el = Array.from(document.querySelectorAll('#feedList .card')).find(c => c.innerHTML.includes(`toggleCardExpand('${praticaId}')`));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    }
+
+    function promoAddCat(evId) {
+      const ev = promoFind(evId), inp = $('pc_' + evId);
+      if (!ev || !inp) return;
+      const name = inp.value.trim();
+      if (!name) { inp.focus(); return; }
+      ev.categories.push({ id: promoNewId('pc_'), name, points: [] });
+      ev.isExpanded = true;
+      inp.value = '';
+      promoCommit();
+    }
+
+    function promoRenameCat(evId, catId) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = ev.categories.find(x => x.id === catId); if (!c) return;
+      const n = prompt('Nome della categoria:', c.name);
+      if (n === null || !n.trim()) return;
+      c.name = n.trim();
+      promoCommit();
+    }
+
+    function promoDeleteCat(evId, catId) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = ev.categories.find(x => x.id === catId); if (!c) return;
+      const n = (c.points || []).length;
+      if (!confirm(`Eliminare la categoria "${c.name}"${n ? ' con i suoi ' + n + ' punti' : ''}?`)) return;
+      ev.categories = ev.categories.filter(x => x.id !== catId);
+      promoCommit();
+    }
+
+    function promoAddPoint(evId, catId) {
+      const ev = promoFind(evId), inp = $('pp_' + catId);
+      if (!ev || !inp) return;
+      const c = ev.categories.find(x => x.id === catId); if (!c) return;
+      const text = inp.value.trim();
+      if (!text) { inp.focus(); return; }
+      c.points.push({ id: promoNewId('pt_'), text, done: false });
+      inp.value = '';
+      promoCommit();
+    }
+
+    function promoTogglePoint(evId, catId, ptId) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = ev.categories.find(x => x.id === catId); if (!c) return;
+      const pt = c.points.find(x => x.id === ptId); if (!pt) return;
+      pt.done = !pt.done;
+      promoCommit();
+    }
+
+    function promoEditPoint(evId, catId, ptId) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = ev.categories.find(x => x.id === catId); if (!c) return;
+      const pt = c.points.find(x => x.id === ptId); if (!pt) return;
+      const t = prompt('Modifica il punto:', pt.text);
+      if (t === null || !t.trim()) return;
+      pt.text = t.trim();
+      promoCommit();
+    }
+
+    function promoDeletePoint(evId, catId, ptId) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = ev.categories.find(x => x.id === catId); if (!c) return;
+      c.points = c.points.filter(x => x.id !== ptId);
+      promoCommit();
+    }
+
+    function openPromoModal(id) {
+      const ev = id ? promoFind(id) : null;
+      $('promoEvId').value = ev ? ev.id : '';
+      $('promoModalTitle').textContent = ev ? 'Modifica Evento / Attività' : 'Nuovo Evento / Attività';
+      $('promoModalSubmit').textContent = ev ? 'Salva' : 'Crea';
+      $('promoKind').value = ev ? (ev.kind || 'evento') : 'evento';
+      $('promoName').value = ev ? (ev.title || '') : '';
+      $('promoClient').value = ev ? (ev.client || '') : '';
+      $('promoDate').value = ev ? (ev.showDate || '') : '';
+      $('promoDateEnd').value = ev ? (ev.showDateEnd || '') : '';
+      $('promoDesc').value = ev ? (ev.description || '') : '';
+      PROMO_INFO_FIELDS.forEach(([k]) => { $('promo_' + k).value = ev ? (ev[k] || '') : ''; });
+      $('promoModal').classList.remove('hidden');
+    }
+    function closePromoModal() { $('promoModal').classList.add('hidden'); }
+
+    async function savePromoEvent(e) {
+      e.preventDefault();
+      const ds = $('promoDate').value.trim(), de = $('promoDateEnd').value.trim();
+      if (!checkShowDates(ds, de)) return;
+      const id = $('promoEvId').value;
+      let ev = id ? promoFind(id) : null;
+      if (!ev) {
+        ev = { id: promoNewId('pe_m_'), manual: true, categories: [], isExpanded: true };
+        promoEvents.unshift(ev);
+      }
+      ev.kind = $('promoKind').value;
+      ev.title = $('promoName').value.trim();
+      ev.client = $('promoClient').value.trim();
+      ev.showDate = ds;
+      ev.showDateEnd = de;
+      ev.description = $('promoDesc').value.trim();
+      PROMO_INFO_FIELDS.forEach(([k]) => { ev[k] = $('promo_' + k).value.trim(); });
+      closePromoModal();
+      await promoCommit();
+    }
+
+    async function deletePromoEvent(id) {
+      const ev = promoFind(id);
+      if (!ev) return;
+      const st = promoStats(ev);
+      if (!confirm(`Eliminare questo evento${st.total ? ' con tutte le sue ' + st.total + ' azioni promo' : ''}?`)) return;
+      promoEvents = promoEvents.filter(x => x.id !== id);
+      await promoCommit();
     }
 
     function getNow() {
