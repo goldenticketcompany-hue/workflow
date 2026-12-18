@@ -160,6 +160,17 @@
     .promo-add-row .form-control { flex: 1; min-width: 180px; padding: 10px; font-size: 15px; }
     .promo-add-cat { background: rgba(214,158,46,0.08); border: 2px dashed var(--gold-main); border-radius: 14px; padding: 14px; margin-top: 10px; }
     .promo-empty { text-align: center; color: var(--text-muted); padding: 26px 10px; font-size: 15px; }
+    .promo-point-moves { display:flex; flex-direction:column; gap:2px; }
+    .promo-point-link { display:inline-block; margin:4px 8px 0 0; font-size:12px; }
+    .external-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 0; padding:10px; background:#22070b; border:1px solid var(--border-color); border-radius:12px 12px 0 0; }
+    .external-tab { border:1px solid var(--border-color); background:#2a080c; color:var(--text-muted); border-radius:8px; padding:8px 11px; font-size:12px; font-weight:800; cursor:pointer; }
+    .external-tab.active { background:linear-gradient(135deg,#d69e2e,#b7791f); color:#000; border-color:var(--gold-light); }
+    .external-tab-panel { background:#22070b; border:1px solid var(--border-color); border-top:0; border-radius:0 0 12px 12px; padding:14px; margin-bottom:12px; }
+    .external-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+    .external-fields label { font-size:12px; color:var(--gold-light); font-weight:bold; }
+    .external-fields input,.external-fields textarea { margin-top:5px; }
+    .external-contact-title { color:#fff; font-weight:900; margin-bottom:10px; }
+
 
     body.logged-out .link-item-card button { display: none; }
     #dataBanner { display: none; position: sticky; top: 0; z-index: 200; background: var(--danger-red); color: #fff; padding: 10px 16px; font-weight: bold; font-size: 14px; text-align: center; }
@@ -608,6 +619,10 @@
         <div class="form-group">
           <label for="editOwnerInt">Referente Interno (Opzionale)</label>
           <input type="text" id="editOwnerInt" class="form-control">
+        </div>
+        <div style="border-top:1px solid var(--border-color);margin-top:16px;padding-top:14px;">
+          <div style="font-weight:700;color:var(--gold-light);margin-bottom:10px;">CONTATTI E INFORMAZIONI DELLA PRATICA</div>
+          <div id="editPraticaTabs"></div>
         </div>
         <div style="text-align: right; margin-top: 18px;"><button type="submit" class="btn-gold">Salva Modifiche</button></div>
       </form>
@@ -1328,6 +1343,7 @@
         isExpanded: false,
         todoNotes: [],
         autoTaskMeta: {},
+        externalContacts: {}, customExternalTabs: [], currentSituation: '', currentSituationUpdatedAt: '',
         notesHistory: [{ date: '30/10 09:00', dept: 'Prospect', text: 'Creata nuova pratica.' }]
       }];
     }
@@ -1423,6 +1439,84 @@
         if (name.toLowerCase() === currentVal.toLowerCase()) opt.selected = true;
         select.appendChild(opt);
       });
+    }
+
+    const EXTERNAL_CONTACT_TABS = [
+      ['organizzatore','Dir. Art. / Organizzatore'],
+      ['tecnico','Dir. Tecnico'],
+      ['sito','Sito web teatro'],
+      ['biglietteria','Biglietteria']
+    ];
+    function externalPracticeTabsHTML(p) {
+      if (!p.externalContacts) p.externalContacts = {};
+      if (!Array.isArray(p.customExternalTabs)) p.customExternalTabs = [];
+      const contactTabs = [...EXTERNAL_CONTACT_TABS, ...p.customExternalTabs.map((t,i) => [t.id || ('custom_'+i), t.name || 'Altro'])];
+      const tabs = [...contactTabs, ['situation','Situazione attuale / aggiornata a']];
+      const active = p.activeExternalTab || tabs[0][0];
+      const selected = tabs.find(t => t[0] === active) || tabs[0];
+      const c = p.externalContacts[selected[0]] || {};
+      let panel = '';
+      if (selected[0] === 'situation') {
+        panel = `<div class="external-fields">
+          <label style="grid-column:1/-1;">Situazione attuale / note aggiornate
+            <textarea class="form-control" rows="3" placeholder="Descrivi la situazione attuale della pratica..." onchange="updateExternalSituation('${p.id}',this.value)">${esc(p.currentSituation || '')}</textarea>
+          </label>
+          <div style="font-size:12px;color:var(--text-muted);">Aggiornata a: <strong style="color:var(--gold-light);">${esc(p.currentSituationUpdatedAt || 'Non ancora aggiornata')}</strong></div>
+        </div>`;
+      } else {
+        const isCustom = !EXTERNAL_CONTACT_TABS.some(t => t[0] === selected[0]);
+        panel = `<div class="external-contact-title">${esc(selected[1])}</div>
+          <div class="external-fields">
+            <label>Nome / Referente<input class="form-control" value="${esc(c.name || '')}" placeholder="Nome e cognome" onchange="updateExternalContact('${p.id}','${selected[0]}','name',this.value)"></label>
+            <label>Telefono<input class="form-control" value="${esc(c.phone || '')}" placeholder="Telefono" onchange="updateExternalContact('${p.id}','${selected[0]}','phone',this.value)"></label>
+            <label>Email<input class="form-control" type="email" value="${esc(c.email || '')}" placeholder="Email" onchange="updateExternalContact('${p.id}','${selected[0]}','email',this.value)"></label>
+            <label>${selected[0] === 'sito' ? 'URL sito web' : 'Link / riferimento'}<input class="form-control" value="${esc(c.url || '')}" placeholder="https://..." onchange="updateExternalContact('${p.id}','${selected[0]}','url',this.value)"></label>
+            <label style="grid-column:1/-1;">Note<textarea class="form-control" rows="2" placeholder="Altre informazioni..." onchange="updateExternalContact('${p.id}','${selected[0]}','notes',this.value)">${esc(c.notes || '')}</textarea></label>
+          </div>
+          ${isCustom ? `<div style="text-align:right;margin-top:8px;"><button type="button" class="btn-danger-outline btn-sm" onclick="deleteExternalContactTab('${p.id}','${selected[0]}')">Elimina questo tab</button></div>` : ''}`;
+      }
+      return `<div class="external-tabs">${contactTabs.map(t => `<button type="button" class="external-tab${t[0]===selected[0]?' active':''}" onclick="selectExternalPracticeTab('${p.id}','${t[0]}')">${esc(t[1])}</button>`).join('')}
+        <button type="button" class="external-tab" onclick="addExternalContactTab('${p.id}')">＋ Altro tab</button>
+        <button type="button" class="external-tab${selected[0]==='situation'?' active':''}" onclick="selectExternalPracticeTab('${p.id}','situation')">Situazione attuale / aggiornata a</button></div>
+        <div class="external-tab-panel">${panel}</div>`;
+    }
+    function selectExternalPracticeTab(praticaId, tabId) {
+      const p = pratiche.find(x => x.id === praticaId); if (!p) return;
+      p.activeExternalTab = tabId; renderFeed();
+    }
+    async function updateExternalContact(praticaId, tabId, field, value) {
+      const p = pratiche.find(x => x.id === praticaId); if (!p) return;
+      if (!p.externalContacts) p.externalContacts = {};
+      if (!p.externalContacts[tabId]) p.externalContacts[tabId] = {};
+      p.externalContacts[tabId][field] = value.trim();
+      await saveData();
+    }
+    async function updateExternalSituation(praticaId, value) {
+      const p = pratiche.find(x => x.id === praticaId); if (!p) return;
+      p.currentSituation = value;
+      p.currentSituationUpdatedAt = getNow();
+      await saveData();
+      const active = document.activeElement;
+      const tab = document.querySelector(`[data-pratica-situation="${praticaId}"]`);
+      // timestamp is refreshed on the next render without disturbing the text being entered.
+    }
+    async function addExternalContactTab(praticaId) {
+      const p = pratiche.find(x => x.id === praticaId); if (!p) return;
+      const name = prompt('Nome del nuovo tab esterno:');
+      if (!name || !name.trim()) return;
+      if (!Array.isArray(p.customExternalTabs)) p.customExternalTabs = [];
+      const id = 'ext_' + Date.now();
+      p.customExternalTabs.push({ id, name: name.trim() });
+      p.activeExternalTab = id;
+      await saveData(); renderFeed();
+    }
+    async function deleteExternalContactTab(praticaId, tabId) {
+      const p = pratiche.find(x => x.id === praticaId); if (!p) return;
+      if (!confirm('Eliminare questo tab e i relativi dati?')) return;
+      p.customExternalTabs = (p.customExternalTabs || []).filter(t => t.id !== tabId);
+      if (p.externalContacts) delete p.externalContacts[tabId];
+      p.activeExternalTab = EXTERNAL_CONTACT_TABS[0][0];
+      await saveData(); renderFeed();
     }
 
     function renderFeed() {
@@ -1652,8 +1746,13 @@
             <div style="margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 14px;">
               ${infoHeaderHTML}
               ${bannersHTML}
-              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:12px 0 16px;">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 16px;">
                 ${[['condizioni','Condizioni'],['capienzaTeatro','Capienza teatro'],['breakEvenSpettatori','Break even spett./€'],['budgetPromo','Budget promo'],['provenienza','Città di provenienza']].map(([key,label]) => `<label style="font-size:12px;color:var(--gold-light);font-weight:bold;">${label}<input class="form-control" style="margin-top:5px;" value="${esc(p[key] || '')}" placeholder="${label}" onchange="updatePraticaField('${p.id}','${key}',this.value)"></label>`).join('')}
+              </div>
+              <div style="margin:0 0 16px;padding:12px;border:1px solid var(--border-color);border-radius:10px;background:rgba(34,7,11,.45);">
+                <div style="font-weight:700;color:var(--gold-light);margin-bottom:8px;">Situazione attuale / aggiornata a</div>
+                <textarea class="form-control" rows="3" placeholder="Descrivi la situazione attuale della pratica..." onchange="updateExternalSituation('${p.id}',this.value)">${esc(p.currentSituation || '')}</textarea>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Aggiornata a: <strong style="color:var(--gold-light);">${esc(p.currentSituationUpdatedAt || 'Non ancora aggiornata')}</strong></div>
               </div>
               <div class="stepper-box">
                 <div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">
@@ -3493,6 +3592,32 @@
     }
     function closeNewModal() { $('newModal').classList.add('hidden'); }
 
+    function renderEditPraticaTabs(item) {
+      if (!item.externalContacts) item.externalContacts = {};
+      if (!Array.isArray(item.customExternalTabs)) item.customExternalTabs = [];
+      const contacts = [...EXTERNAL_CONTACT_TABS, ...item.customExternalTabs.map((t,i) => [t.id || ('custom_'+i), t.name || 'Altro'])];
+      const tabs = contacts;
+      const active = item.activeEditPraticaTab || tabs[0][0];
+      const selected = tabs.find(t => t[0] === active) || tabs[0];
+      item.activeEditPraticaTab = selected[0];
+      let panel = '';
+      {
+        const c = item.externalContacts[selected[0]] || {};
+        const custom = !EXTERNAL_CONTACT_TABS.some(t => t[0] === selected[0]);
+        panel = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+          <label>Nome / Referente<input class="form-control" value="${esc(c.name || '')}" placeholder="Nome e cognome" onchange="updateExternalContact('${item.id}','${selected[0]}','name',this.value)"></label>
+          <label>Telefono<input class="form-control" value="${esc(c.phone || '')}" placeholder="Telefono" onchange="updateExternalContact('${item.id}','${selected[0]}','phone',this.value)"></label>
+          <label>Email<input class="form-control" type="email" value="${esc(c.email || '')}" placeholder="Email" onchange="updateExternalContact('${item.id}','${selected[0]}','email',this.value)"></label>
+          <label>${selected[0] === 'sito' ? 'URL sito web' : 'Link / riferimento'}<input class="form-control" value="${esc(c.url || '')}" placeholder="https://..." onchange="updateExternalContact('${item.id}','${selected[0]}','url',this.value)"></label>
+          <label style="grid-column:1/-1;">Note<textarea class="form-control" rows="2" onchange="updateExternalContact('${item.id}','${selected[0]}','notes',this.value)">${esc(c.notes || '')}</textarea></label>
+        </div>${custom ? `<div style="text-align:right;margin-top:8px;"><button type="button" class="btn-danger-outline btn-sm" onclick="deleteEditExternalTab('${item.id}','${selected[0]}')">Elimina tab</button></div>` : ''}`;
+      }
+      $('editPraticaTabs').innerHTML = `<div class="external-tabs" style="margin-bottom:10px;">${contacts.map(t => `<button type="button" class="external-tab${t[0]===selected[0]?' active':''}" onclick="selectEditPraticaTab('${item.id}','${t[0]}')">${esc(t[1])}</button>`).join('')}<button type="button" class="external-tab" onclick="addEditExternalTab('${item.id}')">＋ Altro tab</button></div><div class="external-tab-panel">${panel}</div>`;
+    }
+    function selectEditPraticaTab(id, tabId) { const item = pratiche.find(p => p.id === id); if (!item) return; item.activeEditPraticaTab = tabId; renderEditPraticaTabs(item); }
+    async function addEditExternalTab(id) { const item = pratiche.find(p => p.id === id); if (!item) return; const name = prompt('Nome del nuovo tab:'); if (!name || !name.trim()) return; if (!Array.isArray(item.customExternalTabs)) item.customExternalTabs = []; const tabId = 'ext_' + Date.now(); item.customExternalTabs.push({id:tabId,name:name.trim()}); item.activeEditPraticaTab = tabId; await saveData(); renderEditPraticaTabs(item); }
+    async function deleteEditExternalTab(id, tabId) { const item = pratiche.find(p => p.id === id); if (!item || !confirm('Eliminare questo tab e i relativi dati?')) return; item.customExternalTabs = (item.customExternalTabs || []).filter(t => t.id !== tabId); if (item.externalContacts) delete item.externalContacts[tabId]; item.activeEditPraticaTab = EXTERNAL_CONTACT_TABS[0][0]; await saveData(); renderEditPraticaTabs(item); }
+
     function openEditModal(id) {
       const item = pratiche.find(p => p.id === id);
       if (!item) return;
@@ -3505,6 +3630,7 @@
       $('editOwnerExt').value = item.ownerExt || '';
       $('editOwnerInt').value = item.ownerInt || '';
       $('editModal').classList.remove('hidden');
+      renderEditPraticaTabs(item);
     }
 
     function closeEditModal() { $('editModal').classList.add('hidden'); }
@@ -3555,6 +3681,7 @@
         isExpanded: true,
         todoNotes: [],
         autoTaskMeta: {},
+        externalContacts: {}, customExternalTabs: [], currentSituation: '', currentSituationUpdatedAt: '',
         notesHistory: [{ date: getNow(), dept: 'Prospect', text: 'Creata nuova pratica.' }]
       });
 
@@ -3572,6 +3699,28 @@
 
     // ================= PROMO =================
     const PROMO_INFO_FIELDS = [['condizioni','Condizioni'],['capienzaTeatro','Capienza teatro'],['breakEvenSpettatori','Break even spett./€'],['budgetPromo','Budget promo'],['provenienza','Città di provenienza']];
+    const PROMO_DEFAULT_POINTS = [
+      'REALIZZARE LOCANDINE',
+      'AFFISSIONI A TEATRO',
+      'AFFISSIONI ESTERNE',
+      'ACCORDI CON BIGLIETTERIA',
+      'OTTENERE CODICI SCONTO',
+      'INVIARE COMUNICATI STAMPA',
+      'CONTATTI AUTORITÀ E INVITI'
+    ];
+    function promoEnsureDefaultPoints(ev) {
+      if (!Array.isArray(ev.categories)) ev.categories = [];
+      let c = ev.categories.find(x => x.isDefaultChecklist || x.name === 'Punti sempre da fare');
+      if (!c) {
+        c = { id: promoNewId('pc_'), name: 'Punti sempre da fare', isDefaultChecklist: true, points: [] };
+        ev.categories.unshift(c);
+      }
+      if (!Array.isArray(c.points)) c.points = [];
+      const existing = new Set(c.points.map(p => String(p.text || '').trim().toUpperCase()));
+      PROMO_DEFAULT_POINTS.forEach(label => {
+        if (!existing.has(label)) c.points.push({ id: promoNewId('pt_'), text: label, done: false, isDefault: true, links: [] });
+      });
+    }
 
     function promoSnap(p) {
       const o = { title: p.title || '', client: p.client || '', showDate: p.showDate || '', showDateEnd: p.showDateEnd || '', description: p.description || '' };
@@ -3590,6 +3739,7 @@
       });
       promoEvents.forEach(ev => {
         if (!Array.isArray(ev.categories)) ev.categories = [];
+        promoEnsureDefaultPoints(ev);
         ev.categories.forEach(c => {
           if (!Array.isArray(c.points)) c.points = [];
           c.points.forEach(pt => { if (pt.expense !== undefined && pt.expense !== null && pt.expense !== '') pt.expense = Math.max(0, promoMoneyValue(pt.expense)); });
@@ -3742,8 +3892,16 @@
             <div class="promo-point${pt.done ? ' done' : ''}">
               <input type="checkbox" ${pt.done ? 'checked' : ''} aria-label="Fatto" onchange="promoTogglePoint('${ev.id}','${c.id}','${pt.id}')">
               <span class="promo-point-num">${pi + 1}.</span>
-              <span class="promo-point-text">${linkify(pt.text)}</span>
+              <div style="flex:1;min-width:0;">
+                <span class="promo-point-text">${linkify(pt.text)}</span>
+                ${(pt.links || []).map((ln,li) => `<a class="auto-link promo-point-link" href="${esc(/^https?:\/\//i.test(ln.url || '') ? ln.url : 'https://' + (ln.url || ''))}" target="_blank" rel="noopener noreferrer">🔗 ${esc(ln.name || 'Apri foglio')}</a>`).join('')}
+              </div>
+              <div class="promo-point-moves">
+                <button type="button" title="Sposta su" aria-label="Sposta su" onclick="promoMovePoint('${ev.id}','${c.id}','${pt.id}',-1)">▲</button>
+                <button type="button" title="Sposta giù" aria-label="Sposta giù" onclick="promoMovePoint('${ev.id}','${c.id}','${pt.id}',1)">▼</button>
+              </div>
               <label style="display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px;color:var(--text-muted);" title="Spesa sostenuta per questo punto promo">€ <input type="number" min="0" step="0.01" value="${pt.expense != null ? esc(String(pt.expense)) : ''}" placeholder="—" aria-label="Spesa sostenuta" style="width:82px;background:#1c0507;border:1px solid var(--border-color);border-radius:6px;color:#fff;padding:5px;font-size:12px;" onchange="promoSetExpense('${ev.id}','${c.id}','${pt.id}',this.value)"></label>
+              <button type="button" title="Aggiungi link a un foglio" onclick="promoAddPointLink('${ev.id}','${c.id}','${pt.id}')">🔗</button>
               <button type="button" title="Modifica punto" onclick="promoEditPoint('${ev.id}','${c.id}','${pt.id}')">✏️</button>
               <button type="button" class="del" title="Elimina punto" onclick="promoDeletePoint('${ev.id}','${c.id}','${pt.id}')">✕</button>
             </div>`).join('');
@@ -3864,8 +4022,32 @@
       const c = ev.categories.find(x => x.id === catId); if (!c) return;
       const text = inp.value.trim();
       if (!text) { inp.focus(); return; }
-      c.points.push({ id: promoNewId('pt_'), text, done: false });
+      c.points.push({ id: promoNewId('pt_'), text, done: false, links: [] });
       inp.value = '';
+      promoCommit();
+    }
+
+    function promoMovePoint(evId, catId, ptId, direction) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = (ev.categories || []).find(x => x.id === catId); if (!c) return;
+      const i = c.points.findIndex(x => x.id === ptId), j = i + direction;
+      if (i < 0 || j < 0 || j >= c.points.length) return;
+      [c.points[i], c.points[j]] = [c.points[j], c.points[i]];
+      promoCommit();
+    }
+
+    function promoAddPointLink(evId, catId, ptId) {
+      const ev = promoFind(evId); if (!ev) return;
+      const c = (ev.categories || []).find(x => x.id === catId); if (!c) return;
+      const pt = (c.points || []).find(x => x.id === ptId); if (!pt) return;
+      const name = prompt('Nome da scheda / foglio da visualizzare:');
+      if (!name || !name.trim()) return;
+      let url = prompt('Incolla il link al foglio:');
+      if (!url || !url.trim()) return;
+      url = url.trim();
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      if (!Array.isArray(pt.links)) pt.links = [];
+      pt.links.push({ name: name.trim(), url });
       promoCommit();
     }
 
