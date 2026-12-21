@@ -240,7 +240,7 @@
           <option value="Tech Serv">Tech Serv</option>
           <option value="Logistics">Logistics</option>
           <option value="Admin">Admin</option>
-          <option value="Deal">Deal</option>
+          <option value="Manager Deal">Manager Deal</option>
           <option value="Legal">Legal</option>
           <option value="Promo">Promo</option>
           <option value="PR">PR</option>
@@ -270,7 +270,7 @@
           <option value="Tech Serv">Tech Serv</option>
           <option value="Logistics">Logistics</option>
           <option value="Admin">Admin</option>
-          <option value="Deal">Deal</option>
+          <option value="Manager Deal">Manager Deal</option>
           <option value="Legal">Legal</option>
           <option value="Promo">Promo</option>
           <option value="PR">PR</option>
@@ -644,7 +644,7 @@
         <div class="form-group">
           <label for="todoSit">Reparto di Riferimento *</label>
           <select id="todoSit" class="form-control" required>
-            <option value="Prospect">Tour Manager</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Deal">Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
+            <option value="Prospect">Tour Manager</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Manager Deal">Manager Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
           </select>
         </div>
         <div class="form-group">
@@ -685,7 +685,7 @@
         <div class="form-group">
           <label for="editTodoSit">Reparto di Riferimento *</label>
           <select id="editTodoSit" class="form-control" required>
-            <option value="Prospect">Tour Manager</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Deal">Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
+            <option value="Prospect">Tour Manager</option><option value="Tech Serv">Tech Serv</option><option value="Logistics">Logistics</option><option value="Admin">Admin</option><option value="Manager Deal">Manager Deal</option><option value="Legal">Legal</option><option value="Promo">Promo</option><option value="PR">PR</option><option value="Art Director">Art Director</option><option value="Tutti i reparti">Tutti i reparti</option>
           </select>
         </div>
         <div class="form-group">
@@ -876,7 +876,7 @@
       { id: 'TechServ', label: 'Tech Serv' },
       { id: 'Logistics', label: 'Logistics' },
       { id: 'Admin', label: 'Admin' },
-      { id: 'Deal', label: 'Deal' },
+      { id: 'Deal', label: 'Manager Deal', key: 'Deal' },
       { id: 'Legal', label: 'Legal' },
       { id: 'Promo', label: 'Promo' },
       { id: 'PR', label: 'PR' },
@@ -998,6 +998,14 @@
       pratiche = d.pratiche || [];
       manualTodos = d.manualTodos || [];
       archivedTodos = d.archivedTodos || [];
+      (function migrateDealLabel() {
+        const fix = v => (v === 'Deal' ? 'Manager Deal' : (typeof v === 'string' ? v.replace(/(📌\s*)Deal\b/, '$1Manager Deal') : v));
+        [...manualTodos, ...archivedTodos].forEach(t => { if (!t) return; t.dept = fix(t.dept); t.situation = fix(t.situation); });
+        pratiche.forEach(p => {
+          (p.notesHistory || []).forEach(n => { if (n) n.dept = fix(n.dept); });
+          (p.departmentMessages || []).forEach(m => { if (m) { m.fromLabel = fix(m.fromLabel); m.toLabel = fix(m.toLabel); } });
+        });
+      })();
       legacyLinks = d.utileLinks || [];
       goldenLinks = d.goldenLinks || [];
       promoEvents = Array.isArray(d.promoEvents) ? d.promoEvents : [];
@@ -1343,7 +1351,7 @@
         isExpanded: false,
         todoNotes: [],
         autoTaskMeta: {},
-        externalContacts: {}, customExternalTabs: [], currentSituation: '', currentSituationUpdatedAt: '',
+        externalContacts: {}, customExternalTabs: [], currentSituation: '', currentSituationUpdatedAt: '', ticketsSold: '', revenue: '',
         notesHistory: [{ date: '30/10 09:00', dept: 'Prospect', text: 'Creata nuova pratica.' }]
       }];
     }
@@ -1462,6 +1470,10 @@
             <textarea class="form-control" rows="3" placeholder="Descrivi la situazione attuale della pratica..." onchange="updateExternalSituation('${p.id}',this.value)">${esc(p.currentSituation || '')}</textarea>
           </label>
           <div style="font-size:12px;color:var(--text-muted);">Aggiornata a: <strong style="color:var(--gold-light);">${esc(p.currentSituationUpdatedAt || 'Non ancora aggiornata')}</strong></div>
+          <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <label>Biglietti venduti<input class="form-control" value="${esc(p.ticketsSold || '')}" placeholder="Es. 250" onchange="updatePraticaField('${p.id}','ticketsSold',this.value)"></label>
+            <label>Incasso<input class="form-control" value="${esc(p.revenue || '')}" placeholder="Es. € 5.000" onchange="updatePraticaField('${p.id}','revenue',this.value)"></label>
+          </div>
         </div>`;
       } else {
         const isCustom = !EXTERNAL_CONTACT_TABS.some(t => t[0] === selected[0]);
@@ -1753,6 +1765,10 @@
                 <div style="font-weight:700;color:var(--gold-light);margin-bottom:8px;">Situazione attuale / aggiornata a</div>
                 <textarea class="form-control" rows="3" placeholder="Descrivi la situazione attuale della pratica..." onchange="updateExternalSituation('${p.id}',this.value)">${esc(p.currentSituation || '')}</textarea>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Aggiornata a: <strong style="color:var(--gold-light);">${esc(p.currentSituationUpdatedAt || 'Non ancora aggiornata')}</strong></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+                  <label style="font-size:12px;color:var(--gold-light);font-weight:bold;">Biglietti venduti<input class="form-control" style="margin-top:5px;" value="${esc(p.ticketsSold || '')}" placeholder="Es. 250" onchange="updatePraticaField('${p.id}','ticketsSold',this.value)"></label>
+                  <label style="font-size:12px;color:var(--gold-light);font-weight:bold;">Incasso<input class="form-control" style="margin-top:5px;" value="${esc(p.revenue || '')}" placeholder="Es. € 5.000" onchange="updatePraticaField('${p.id}','revenue',this.value)"></label>
+                </div>
               </div>
               <div class="stepper-box">
                 <div style="font-size:13px; color:var(--text-muted); margin-bottom:8px;">
@@ -3681,7 +3697,7 @@
         isExpanded: true,
         todoNotes: [],
         autoTaskMeta: {},
-        externalContacts: {}, customExternalTabs: [], currentSituation: '', currentSituationUpdatedAt: '',
+        externalContacts: {}, customExternalTabs: [], currentSituation: '', currentSituationUpdatedAt: '', ticketsSold: '', revenue: '',
         notesHistory: [{ date: getNow(), dept: 'Prospect', text: 'Creata nuova pratica.' }]
       });
 
