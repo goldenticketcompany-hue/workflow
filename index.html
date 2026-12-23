@@ -383,6 +383,10 @@
             <div style="font-size: 16px; font-weight: bold; color: var(--gold-light);" id="quickChatSenderLabel">...</div>
           </div>
           <div class="form-group">
+            <label for="quickCustomSender">Oppure scrivi un mittente a piacere (facoltativo)</label>
+            <input type="text" id="quickCustomSender" class="form-control" list="senderSuggestions" maxlength="60" autocomplete="off" placeholder="Es. Responsabile comunicazioni, Dir. Art...">
+          </div>
+          <div class="form-group">
             <label for="quickChatTextInput">Testo del messaggio (visibile a tutti nella chat della pratica) *</label>
             <textarea id="quickChatTextInput" class="form-control" rows="4" required placeholder="Scrivi qui il messaggio..."></textarea>
           </div>
@@ -390,6 +394,12 @@
         </form>
       </div>
       <div id="quickPrivatePanel" style="display:none;">
+        <div class="form-group" style="background: rgba(214, 158, 46, 0.1); padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--border-color);">
+          <div style="font-size: 13px; color: var(--text-muted);">Mittente: <strong style="color: var(--gold-light);" id="privateSenderDefault">...</strong> (automatico)</div>
+          <label for="privateCustomSender" style="margin-top:8px; display:block;">Oppure scrivi un mittente a piacere (facoltativo)</label>
+          <input type="text" id="privateCustomSender" class="form-control" list="senderSuggestions" maxlength="60" autocomplete="off" placeholder="Es. Responsabile comunicazioni, Dir. Art...">
+          <datalist id="senderSuggestions"></datalist>
+        </div>
         <div class="form-group">
           <label for="privateDeptTarget">Invia al reparto</label>
           <select id="privateDeptTarget" class="form-control"></select>
@@ -3103,12 +3113,30 @@
 
     function closeStepClickModal() { $('stepClickModal').classList.add('hidden'); }
 
+    function refreshSenderSuggestions() {
+      const dl = $('senderSuggestions'); if (!dl) return;
+      const names = new Set(ROUTE_STEPS.map(st => st.label));
+      const saved = new Set();
+      pratiche.forEach(p => {
+        (p.departmentMessages || []).forEach(m => { if (m && m.customSender && m.fromLabel) saved.add(m.fromLabel); });
+        (p.notesHistory || []).forEach(n => { if (n && n.customSender && n.dept) saved.add(n.dept); });
+      });
+      ['Dir. Art.', 'Organizzatore', 'Responsabile comunicazioni'].forEach(x => { if (!names.has(x)) saved.add(x); });
+      dl.innerHTML = [...saved, ...names].map(n => `<option value="${esc(n)}"></option>`).join('');
+    }
+    function resetCustomSenders() {
+      ['quickCustomSender', 'privateCustomSender'].forEach(id => { const el = $(id); if (el) el.value = ''; });
+      const d = $('privateSenderDefault'); if (d && selectedStepIdx !== null) d.textContent = ROUTE_STEPS[selectedStepIdx].label;
+      refreshSenderSuggestions();
+    }
+
     function openQuickChatFromStep() {
       if (!activeItem || selectedStepIdx === null) return;
       closeStepClickModal();
       $('quickChatModalTitle').innerText = 'Scrivi in chat';
       $('quickChatSenderLabel').innerText = ROUTE_STEPS[selectedStepIdx].label;
       $('quickChatTextInput').value = '';
+      resetCustomSenders();
       $('quickCommonPanel').style.display = 'block';
       $('quickPrivatePanel').style.display = 'none';
       $('quickChatModal').classList.remove('hidden');
@@ -3120,6 +3148,7 @@
       $('quickChatModalTitle').innerText = 'Chat con reparti';
       $('quickChatSenderLabel').innerText = ROUTE_STEPS[selectedStepIdx].label;
       $('privateDeptText').value = '';
+      resetCustomSenders();
       populatePrivateDeptTargets();
       $('quickCommonPanel').style.display = 'none';
       $('quickPrivatePanel').style.display = 'block';
@@ -3160,6 +3189,7 @@
       selectedStepIdx = idx;
       $('quickChatSenderLabel').innerText = ROUTE_STEPS[idx].label;
       $('quickChatTextInput').value = '';
+      resetCustomSenders();
       populatePrivateDeptTargets();
       $('quickChatModalTitle').innerText = 'Chat con reparti';
       $('quickCommonPanel').style.display = 'none';
@@ -3216,12 +3246,15 @@
       if (!text || !target) { alert('Scrivi un messaggio e seleziona il reparto destinatario.'); return; }
       if (!activeItem.departmentMessages) activeItem.departmentMessages = [];
       const fromKey = stepKey(ROUTE_STEPS[selectedStepIdx]);
+      const customSender = (($('privateCustomSender') || {}).value || '').trim().slice(0, 60);
       activeItem.departmentMessages.push({
         id: 'dm_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
-        from: fromKey, to: target, fromLabel: ROUTE_STEPS[selectedStepIdx].label,
+        from: fromKey, to: target, fromLabel: customSender || ROUTE_STEPS[selectedStepIdx].label,
+        ...(customSender ? { customSender: true } : {}),
         toLabel: target === 'Logistics (finale)' ? 'Logistics (finale)' : deptName(target), text, date: getNow(), read: false
       });
       $('privateDeptText').value = '';
+      refreshSenderSuggestions();
       await saveData();
       renderDepartmentMessages(false);
     }
@@ -3264,11 +3297,12 @@
     async function saveQuickChatFromStep(e) {
       e.preventDefault();
       if (!activeItem || selectedStepIdx === null) return;
-      const deptLabel = ROUTE_STEPS[selectedStepIdx].label;
+      const customSender = (($('quickCustomSender') || {}).value || '').trim().slice(0, 60);
+      const deptLabel = customSender || ROUTE_STEPS[selectedStepIdx].label;
       const text = $('quickChatTextInput').value.trim();
       if (!text) return;
       if (!activeItem.notesHistory) activeItem.notesHistory = [];
-      activeItem.notesHistory.push({ date: getNow(), dept: deptLabel, text: text });
+      activeItem.notesHistory.push({ date: getNow(), dept: deptLabel, text: text, ...(customSender ? { customSender: true } : {}) });
       closeQuickChatModal();
       await saveData();
     }
