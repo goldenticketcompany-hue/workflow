@@ -148,14 +148,33 @@
     .promo-cat-count { font-size: 12px; font-weight: bold; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 2px 8px; margin-left: 8px; }
     .promo-cat-actions button { background: rgba(0,0,0,0.15); border: none; border-radius: 6px; cursor: pointer; font-size: 14px; padding: 4px 8px; margin-left: 4px; }
     .promo-cat-body { padding: 10px 14px 14px; }
-    .promo-point { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border-color); }
+    .promo-point { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 10px 0; border-bottom: 1px dashed var(--border-color); min-width: 0; }
     .promo-point:last-of-type { border-bottom: none; }
-    .promo-point input[type=checkbox] { width: 22px; height: 22px; flex-shrink: 0; cursor: pointer; accent-color: var(--success-green); margin-top: 1px; }
+    .promo-point-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; width: 100%; min-width: 0; }
+    .promo-point-tools input[type=checkbox] { width: 22px; height: 22px; flex: 0 0 22px; cursor: pointer; accent-color: var(--success-green); margin: 0 3px 0 0; }
     .promo-point-num { min-width: 22px; color: var(--gold-light); font-weight: bold; }
-    .promo-point-text { flex: 1; min-width: 0; font-size: 15px; color: #fff; overflow-wrap: anywhere; white-space: pre-line; }
+    .promo-point-content { display: block; width: 100%; min-width: 0; padding-left: 2px; }
+    .promo-point-text { display: block; width: 100%; min-width: 0; font-size: 15px; line-height: 1.45; color: #fff; overflow-wrap: anywhere; word-break: normal; white-space: pre-line; }
     .promo-point.done .promo-point-text { text-decoration: line-through; opacity: 0.6; }
-    .promo-point button { background: transparent; border: none; cursor: pointer; font-size: 16px; padding: 2px 6px; color: var(--text-muted); }
-    .promo-point button.del { color: #fc8181; }
+    .promo-point-tools button { background: transparent; border: none; cursor: pointer; font-size: 16px; padding: 4px 6px; color: var(--text-muted); min-height: 32px; }
+    .promo-point-tools button.del { color: #fc8181; }
+    .promo-point-tools label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 11px; color: var(--text-muted); }
+    .promo-point-tools label input { width: 76px; max-width: 24vw; background: #1c0507; border: 1px solid var(--border-color); border-radius: 6px; color: #fff; padding: 6px; font-size: 13px; }
+    @media (max-width: 600px) {
+      .promo-card { min-width: 0; }
+      .promo-head { gap: 8px; }
+      .promo-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .promo-info-box { min-width: 0; padding: 9px; }
+      .promo-info-box .val { font-size: 14px; }
+      .promo-cat-body { padding: 9px 10px 12px; }
+      .promo-point-tools { gap: 4px 6px; }
+      .promo-point-tools button { padding: 5px; }
+      .promo-point-content { padding: 2px 0 0; }
+      .promo-point-text { font-size: 15px; line-height: 1.5; }
+      .promo-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+      .promo-add-row .form-control { min-width: 0; width: 100%; }
+      .promo-section-title { font-size: 17px; letter-spacing: .3px; padding: 10px 8px; }
+    }
     .promo-add-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .promo-add-row .form-control { flex: 1; min-width: 180px; padding: 10px; font-size: 15px; }
     .promo-add-cat { background: rgba(214,158,46,0.08); border: 2px dashed var(--gold-main); border-radius: 14px; padding: 14px; margin-top: 10px; }
@@ -3940,20 +3959,22 @@
           const done = (c.points || []).filter(p => p.done).length;
           const pts = (c.points || []).map((pt, pi) => `
             <div class="promo-point${pt.done ? ' done' : ''}">
-              <input type="checkbox" ${pt.done ? 'checked' : ''} aria-label="Fatto" onchange="promoTogglePoint('${ev.id}','${c.id}','${pt.id}')">
-              <span class="promo-point-num">${pi + 1}.</span>
-              <div style="flex:1;min-width:0;">
+              <div class="promo-point-content">
                 <span class="promo-point-text">${linkify(pt.text)}</span>
                 ${(pt.links || []).map((ln,li) => `<a class="auto-link promo-point-link" href="${esc(/^https?:\/\//i.test(ln.url || '') ? ln.url : 'https://' + (ln.url || ''))}" target="_blank" rel="noopener noreferrer">🔗 ${esc(ln.name || 'Apri foglio')}</a>`).join('')}
               </div>
-              <div class="promo-point-moves">
-                <button type="button" title="Sposta su" aria-label="Sposta su" onclick="promoMovePoint('${ev.id}','${c.id}','${pt.id}',-1)">▲</button>
-                <button type="button" title="Sposta giù" aria-label="Sposta giù" onclick="promoMovePoint('${ev.id}','${c.id}','${pt.id}',1)">▼</button>
+              <div class="promo-point-tools">
+                <input type="checkbox" ${pt.done ? 'checked' : ''} aria-label="Fatto" onchange="promoTogglePoint('${ev.id}','${c.id}','${pt.id}')">
+                <span class="promo-point-num">${pi + 1}.</span>
+                <div class="promo-point-moves">
+                  <button type="button" title="Sposta su" aria-label="Sposta su" onclick="promoMovePoint('${ev.id}','${c.id}','${pt.id}',-1)">▲</button>
+                  <button type="button" title="Sposta giù" aria-label="Sposta giù" onclick="promoMovePoint('${ev.id}','${c.id}','${pt.id}',1)">▼</button>
+                </div>
+                <label title="Spesa sostenuta per questo punto promo">€ <input type="number" min="0" step="0.01" value="${pt.expense != null ? esc(String(pt.expense)) : ''}" placeholder="—" aria-label="Spesa sostenuta" onchange="promoSetExpense('${ev.id}','${c.id}','${pt.id}',this.value)"></label>
+                <button type="button" title="Aggiungi link a un foglio" aria-label="Aggiungi link" onclick="promoAddPointLink('${ev.id}','${c.id}','${pt.id}')">🔗</button>
+                <button type="button" title="Modifica punto" aria-label="Modifica punto" onclick="promoEditPoint('${ev.id}','${c.id}','${pt.id}')">✏️</button>
+                <button type="button" class="del" title="Elimina punto" aria-label="Elimina punto" onclick="promoDeletePoint('${ev.id}','${c.id}','${pt.id}')">✕</button>
               </div>
-              <label style="display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:11px;color:var(--text-muted);" title="Spesa sostenuta per questo punto promo">€ <input type="number" min="0" step="0.01" value="${pt.expense != null ? esc(String(pt.expense)) : ''}" placeholder="—" aria-label="Spesa sostenuta" style="width:82px;background:#1c0507;border:1px solid var(--border-color);border-radius:6px;color:#fff;padding:5px;font-size:12px;" onchange="promoSetExpense('${ev.id}','${c.id}','${pt.id}',this.value)"></label>
-              <button type="button" title="Aggiungi link a un foglio" onclick="promoAddPointLink('${ev.id}','${c.id}','${pt.id}')">🔗</button>
-              <button type="button" title="Modifica punto" onclick="promoEditPoint('${ev.id}','${c.id}','${pt.id}')">✏️</button>
-              <button type="button" class="del" title="Elimina punto" onclick="promoDeletePoint('${ev.id}','${c.id}','${pt.id}')">✕</button>
             </div>`).join('');
           return `
             <div class="promo-cat">
